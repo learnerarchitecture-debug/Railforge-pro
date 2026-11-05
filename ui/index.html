@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RailForge Pro</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Icon sprite (all inner icons, feather-style, drawn inline for speed) -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5 13.9 11.4 12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9L12 2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 11L4 6.5M12 11l8-4.5M12 11v9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-ruler" viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 8v3M11 8v3M15 8v3M19 8v3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="15" cy="16" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-6-4.2-6 4.2v-17z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 20c1.2-3.6 4-5.4 7.5-5.4s6.3 1.8 7.5 5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2.5l7 3v6c0 5-3 8.6-7 10-4-1.4-7-5-7-10v-6l7-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8.8 12l2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.6 6.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v7h-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v11M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 19h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-hammer" viewBox="0 0 24 24"><path d="M14.5 6.5l3 3-7.5 7.5-3 2 .2-3.2 7.3-7.3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13 4l4 4 3-3-4-4-3 3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 5.5h-9a2 2 0 00-2 2v9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4.8a1.3 1.3 0 011.3-1.3h2.4a1.3 1.3 0 011.3 1.3v1.7M6.5 6.5l1 13h9l1-13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.5M12 7.3v.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-log" viewBox="0 0 24 24"><path d="M5 3.5h11.5L19 6v14.5H5V3.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 9h7M8.5 12.5h7M8.5 16h4.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 3.5v3.5M14 3.5v3.5M10 17v3.5M14 17v3.5M3.5 10h3.5M3.5 14h3.5M17 10h3.5M17 14h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+</svg>
+
+<div id="app" class="glass">
+  <!-- HEADER -->
+  <header class="hd">
+    <div class="brand">
+      <svg class="logo" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg-a" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/>
+          </linearGradient>
+          <linearGradient id="lg-s" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#8892a0"/>
+          </linearGradient>
+        </defs>
+        <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#171b22" stroke="#2b323d"/>
+        <path id="logo-path" d="M5.5 24 C 10 24, 13 20.5, 17.5 17 S 25.5 11.5, 26.5 8" fill="none" stroke="url(#lg-a)" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="7" y1="25" x2="7" y2="19.6" stroke="url(#lg-s)" stroke-width="2" stroke-linecap="round"/>
+        <line x1="14.5" y1="23.4" x2="14.5" y2="18" stroke="url(#lg-s)" stroke-width="2" stroke-linecap="round"/>
+        <line x1="22" y1="20.5" x2="22" y2="13.4" stroke="url(#lg-s)" stroke-width="2" stroke-linecap="round"/>
+        <path d="M4.5 18.6 C 10.5 18.6, 13.5 15.4, 18.5 12.2 S 26 8.6, 27.5 5.8" fill="none" stroke="url(#lg-a)" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+      <div class="brand-txt">
+        <h1 id="brand-name">RailForge Pro</h1>
+        <p>Archinsights Studios · Railing Engine</p>
+      </div>
+      <span id="ver-chip" class="chip">v2.0.0</span>
+    </div>
+  </header>
+
+  <!-- LICENSE GATE -->
+  <section id="view-license" class="view" style="display:none">
+    <div class="gate-hero">
+      <svg class="gate-icon" viewBox="0 0 24 24"><use href="#i-shield"/></svg>
+      <h2 id="gate-title">Activation Required</h2>
+      <p id="gate-desc">Activate with your email and license key to unlock the engine.</p>
+    </div>
+    <div class="card">
+      <label>Email</label>
+      <div class="row">
+        <input type="text" id="activation-email" placeholder="you@studio.com" spellcheck="false">
+      </div>
+      <label class="mt12">License Key</label>
+      <textarea id="license-key-input" placeholder="Paste your generated license key here..."></textarea>
+    </div>
+    <div class="card">
+      <label>Machine Code</label>
+      <div class="row">
+        <input type="text" id="machine-code-display" readonly class="mono" onclick="this.select()">
+        <button class="btn-ghost sq" id="btn-copy-hwid" title="Copy machine code"><svg><use href="#i-copy"/></svg></button>
+      </div>
+      <p class="hint">Send this code to your seller to pre-lock your key, or just activate online.</p>
+    </div>
+    <button class="btn-primary" id="btn-activate"><svg><use href="#i-shield"/></svg><span>Activate License</span></button>
+  </section>
+
+  <!-- MAIN LICENSED WRAPPER -->
+  <div id="main-panel" style="display:none;flex:1;min-height:0;flex-direction:column">
+    <nav id="tab-bar" class="tabs">
+      <button class="tab-btn active" data-tab="gen"><svg><use href="#i-zap"/></svg><span>Generator</span></button>
+      <button class="tab-btn" data-tab="mem"><svg><use href="#i-bookmark"/></svg><span>Memory</span></button>
+      <button class="tab-btn" data-tab="acc"><svg><use href="#i-user"/></svg><span>Account</span></button>
+    </nav>
+
+    <!-- ============ GENERATOR ============ -->
+    <section id="view-tab-gen" class="view scroll" style="display:flex">
+      <!-- path -->
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-ruler"/></svg><h3>Path</h3>
+          <button class="btn-ghost small" id="btn-detect"><svg><use href="#i-sparkles"/></svg>Detect</button>
+        </div>
+        <div id="path-stats" class="stat-grid empty">
+          <div><span class="k">Edges</span><span class="v" id="st-edges">–</span></div>
+          <div><span class="k">Paths</span><span class="v" id="st-paths">–</span></div>
+          <div><span class="k">Length</span><span class="v" id="st-length">–</span></div>
+          <div><span class="k">Shape</span><span class="v" id="st-shape">–</span></div>
+        </div>
+        <p class="hint" id="path-hint">Select connected edges in the model, then press Detect.</p>
+      </div>
+
+      <!-- component -->
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-box"/></svg><h3>Component</h3></div>
+        <div class="row">
+          <input type="text" id="comp-path" placeholder="Railing module (.skp) — click Browse" readonly>
+          <button class="btn-ghost sq" id="btn-browse" title="Browse .skp"><svg><use href="#i-box"/></svg></button>
+        </div>
+        <div class="row" id="recents-row" style="display:none">
+          <select id="recents"><option value="">Recent components…</option></select>
+          <button class="btn-ghost sq" id="btn-clear-recents" title="Clear recent list"><svg><use href="#i-trash"/></svg></button>
+        </div>
+        <div id="comp-info" class="chip-row" style="display:none">
+          <span class="chip" id="ci-size"></span><span class="chip" id="ci-mods"></span>
+        </div>
+      </div>
+
+      <!-- rail -->
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-hammer"/></svg><h3>Rail</h3></div>
+        <label>Height / Target Dimension</label>
+        <div class="row">
+          <input type="text" id="rail-height" value="3'-6&quot;" spellcheck="false">
+          <select id="unit-selector">
+            <option value="auto">Auto · model</option>
+            <option value="mm">mm &nbsp;·&nbsp; millimeters</option>
+            <option value="cm">cm &nbsp;·&nbsp; centimeters</option>
+            <option value="m">m &nbsp;&nbsp;·&nbsp; meters</option>
+            <option value="in">in &nbsp;·&nbsp; inches</option>
+            <option value="ft">ft &nbsp;·&nbsp; decimal feet</option>
+            <option value="ftin">ft-in · feet + inches</option>
+          </select>
+        </div>
+
+        <label class="mt12">End Segment</label>
+        <select id="end-behavior">
+          <option value="trim">Trim — cut last module to fit</option>
+          <option value="distribute">Distribute — stretch modules evenly</option>
+        </select>
+
+        <div class="toggle-row">
+          <span>Lock aspect ratio while resizing</span>
+          <label class="switch"><input type="checkbox" id="lock-aspect" checked><span class="sl"></span></label>
+        </div>
+      </div>
+
+      <!-- advanced -->
+      <details class="adv">
+        <summary><svg><use href="#i-sliders"/></svg>Advanced Engine</summary>
+        <label>Bend resolution <em>(slice spacing, in)</em></label>
+        <select id="bend-mode">
+          <option value="1">1 in — ultra fine</option>
+          <option value="2">2 in — very fine</option>
+          <option value="3">3 in — fine</option>
+          <option value="6" selected>6 in — standard (smooth)</option>
+          <option value="12">12 in — fast</option>
+          <option value="custom">Custom…</option>
+        </select>
+        <input type="text" id="bend-raw" placeholder="Custom spacing in inches" style="display:none" spellcheck="false">
+
+        <label class="mt12">Corner angle threshold <em>(degrees)</em></label>
+        <input type="text" id="corner-angle" value="30" class="mini" spellcheck="false">
+
+        <div class="toggle-row"><span>Weld &amp; miter corners smoothly</span>
+          <label class="switch"><input type="checkbox" id="weld-corners" checked><span class="sl"></span></label></div>
+
+        <div class="toggle-row"><span>Posts stay plumb-vertical</span>
+          <label class="switch"><input type="checkbox" id="post-plumb" checked><span class="sl"></span></label></div>
+        <p class="hint">Off = posts follow the path slope (stairs / ramps).</p>
+
+        <label class="mt12">Twist along path <em>(degrees)</em></label>
+        <input type="text" id="twist-deg" value="0" class="mini" spellcheck="false">
+
+        <div class="two">
+          <div><label class="mt12">Lateral offset</label><input type="text" id="lateral-off" value="0"></div>
+          <div><label class="mt12">Vertical offset</label><input type="text" id="vertical-off" value="0"></div>
+        </div>
+      </details>
+
+      <!-- engine -->
+      <div class="card" id="engine-card">
+        <div class="card-head"><svg><use href="#i-chip"/></svg><h3>Engine</h3>
+          <span class="dot ok" id="engine-dot"></span>
+        </div>
+        <div class="bar"><div id="bar-fill"></div></div>
+        <p class="mono log" id="log-line">Ready. Path planner, smooth frames and miter forge standing by.</p>
+      </div>
+    </section>
+
+    <!-- ============ MEMORY ============ -->
+    <section id="view-tab-mem" class="view scroll" style="display:none">
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-bookmark"/></svg><h3>Remember</h3></div>
+        <div class="toggle-row"><span>Restore last used settings on open</span>
+          <label class="switch"><input type="checkbox" id="remember-toggle" checked><span class="sl"></span></label></div>
+        <p class="mono log" id="last-saved">Nothing remembered yet.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-bookmark"/></svg><h3>Presets</h3>
+          <span id="preset-count" class="chip">0</span></div>
+        <div class="row">
+          <input type="text" id="preset-name" placeholder="Preset name (e.g. Balcony steel)" maxlength="40">
+          <button class="btn-ghost sq" id="btn-save-preset" title="Save current settings"><svg><use href="#i-check"/></svg></button>
+        </div>
+        <div id="preset-list" class="list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-box"/></svg><h3>Recent Components</h3></div>
+        <div id="recent-list" class="list"></div>
+        <button class="btn-ghost wide" id="btn-clear-recents-2"><svg><use href="#i-trash"/></svg>Clear list</button>
+      </div>
+    </section>
+
+    <!-- ============ ACCOUNT ============ -->
+    <section id="view-tab-acc" class="view scroll" style="display:none">
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-shield"/></svg><h3>License</h3></div>
+        <div class="stat-grid">
+          <div><span class="k">User</span><span class="v" id="lic-user">–</span></div>
+          <div><span class="k">Type</span><span class="v" id="lic-type">–</span></div>
+          <div><span class="k">Registered</span><span class="v" id="lic-act">–</span></div>
+          <div><span class="k">Expires</span><span class="v" id="lic-exp">–</span></div>
+        </div>
+        <button class="btn-danger" id="btn-deactivate"><svg><use href="#i-x"/></svg>Deactivate this PC</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-chip"/></svg><h3>Updates</h3>
+          <span class="chip" id="upd-ver">v2.0.0</span></div>
+        <div class="bar"><div id="upd-bar-fill"></div></div>
+        <p class="mono log" id="upd-state">Tap Check for updates to look for a newer release.</p>
+        <div class="btn-row">
+          <button class="btn-ghost" id="btn-upd-check"><svg><use href="#i-refresh"/></svg>Check</button>
+          <button class="btn-ghost" id="btn-upd-download" disabled><svg><use href="#i-download"/></svg>Download</button>
+          <button class="btn-ghost" id="btn-upd-install" disabled><svg><use href="#i-hammer"/></svg>Install</button>
+        </div>
+        <div class="toggle-row"><span>Download new versions automatically</span>
+          <label class="switch"><input type="checkbox" id="upd-auto" checked><span class="sl"></span></label></div>
+        <button class="btn-ghost wide" id="btn-release-notes" style="display:none"><svg><use href="#i-info"/></svg>View release notes</button>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><svg><use href="#i-log"/></svg><h3>Diagnostics</h3></div>
+        <button class="btn-ghost wide" id="btn-open-log"><svg><use href="#i-log"/></svg>Open debug log</button>
+        <p class="hint">Activation · RailForge Pro · Encryption at rest: <span class="okc">enabled</span></p>
+      </div>
+    </section>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footline">
+      <span>Developed by <strong>Ayush Gupta</strong></span>
+      <span id="license-badge" class="badge">·</span>
+    </div>
+    <button class="btn-primary hide-when-locked" id="btn-generate"><svg><use href="#i-zap"/></svg><span>Generate Railing</span></button>
+    <button class="btn-secondary hide-when-locked" id="btn-prepare"><svg><use href="#i-hammer"/></svg><span>Prepare Component</span></button>
+  </footer>
+</div>
+
+<!-- confirm modal -->
+<div id="modal" class="modal" style="display:none">
+  <div class="modal-box">
+    <h4 id="modal-title">Confirm</h4>
+    <p id="modal-text">Are you sure?</p>
+    <div class="btn-row right">
+      <button class="btn-ghost" id="modal-no">Cancel</button>
+      <button class="btn-danger" id="modal-yes">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

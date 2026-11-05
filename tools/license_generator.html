@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RailForge Pro — License Generator</title>
+    <style>
+        :root {
+            --bg: #0d0f13;
+            --panel: #14171d;
+            --card: #1a1e26;
+            --border: #2a303b;
+            --border-hi: #3b4451;
+            --text: #eef1f6;
+            --text-2: #9aa4b2;
+            --text-3: #6b7686;
+            --accent: #22d3ee;
+            --accent-2: #8b5cf6;
+            --grad: linear-gradient(90deg, #22d3ee, #8b5cf6);
+            --ok: #34d399;
+            --input: #10131a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background: var(--bg);
+            min-height: 100vh;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text);
+        }
+
+        .container {
+            background: var(--panel);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            width: 100%;
+            max-width: 500px;
+            padding: 28px;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 18px;
+            margin-bottom: 20px;
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            flex: none;
+        }
+
+        .header h2 {
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            font-size: 0.72rem;
+            color: var(--text-3);
+            margin-top: 2px;
+        }
+
+        .spacer { flex: 1; }
+        .ver-chip {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--text-2);
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 99px;
+        }
+
+        .form-group { margin-top: 15px; }
+
+        label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-2);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        label .opt {
+            text-transform: none;
+            letter-spacing: 0;
+            color: var(--text-3);
+            font-weight: 500;
+        }
+
+        input, select {
+            width: 100%;
+            background: var(--input);
+            border: 1px solid var(--border);
+            padding: 10px 12px;
+            border-radius: 7px;
+            color: var(--text);
+            font-size: 0.85rem;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        input:focus, select:focus { border-color: var(--accent); }
+        select option { background: var(--panel); }
+        input:disabled { opacity: 0.5; }
+        .hint { font-size: 0.7rem; color: var(--text-3); margin-top: 5px; line-height: 1.4; }
+
+        .btn-primary {
+            background: var(--grad);
+            color: #08131a;
+            font-size: 0.9rem;
+            font-weight: 800;
+            text-align: center;
+            width: 100%;
+            padding: 12px;
+            border-radius: 9px;
+            border: none;
+            cursor: pointer;
+            margin-top: 22px;
+            transition: filter 0.15s, transform 0.08s;
+        }
+
+        .btn-primary:hover { filter: brightness(1.08); }
+        .btn-primary:active { transform: translateY(1px); }
+
+        .output-box {
+            margin-top: 22px;
+            background: var(--card);
+            border-radius: 9px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            display: none;
+        }
+
+        .output-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .output-head h4 {
+            color: var(--text-2);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 96px;
+            background: var(--input);
+            border: 1px solid var(--border);
+            padding: 8px 10px;
+            border-radius: 7px;
+            color: var(--ok);
+            font-family: Consolas, Menlo, monospace;
+            font-size: 0.72rem;
+            outline: none;
+            resize: none;
+            word-break: break-all;
+        }
+
+        .btn-copy {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text-2);
+            font-size: 0.72rem;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: color 0.15s, border-color 0.15s;
+        }
+
+        .btn-copy:hover { color: var(--text); border-color: var(--border-hi); }
+
+        .summary {
+            font-size: 0.72rem;
+            color: var(--text-3);
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+
+        .summary strong { color: var(--text-2); }
+        .summary .okc { color: var(--ok); font-weight: 700; }
+
+        .footer {
+            margin-top: 22px;
+            text-align: center;
+            font-size: 0.7rem;
+            color: var(--text-3);
+            border-top: 1px solid var(--border);
+            padding-top: 14px;
+        }
+
+        .lockline {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 4px;
+        }
+
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 6px rgba(52,211,153,.6); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+                <defs>
+                    <linearGradient id="lg-a" x1="0" y1="1" x2="1" y2="0">
+                        <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/>
+                    </linearGradient>
+                    <linearGradient id="lg-s" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#e2e8f0"/><stop offset="1" stop-color="#8892a0"/>
+                    </linearGradient>
+                </defs>
+                <rect x="1" y="1" width="30" height="30" rx="7.5" fill="#171b22" stroke="#2b323d" stroke-width="1.4"/>
+                <path d="M5.5 24 C 10 24, 13 20.5, 17.5 17 S 25.5 11.5, 26.5 8" fill="none" stroke="url(#lg-a)" stroke-width="2.4" stroke-linecap="round"/>
+                <line x1="7" y1="25" x2="7" y2="19.6" stroke="url(#lg-s)" stroke-width="2" stroke-linecap="round"/>
+                <line x1="14.5" y1="23.4" x2="14.5" y2="18" stroke="url(#lg-s)" stroke-width="2" stroke-linecap="round"/>
+                <line x1="22" y1="20.5" x2="22" y2="13.4" stroke="url(#lg-s)" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <div>
+                <h2>RailForge Pro</h2>
+                <div class="subtitle">Archinsights Studios · Offline License Key Generator</div>
+            </div>
+            <div class="spacer"></div>
+            <span class="ver-chip">v2.0.0</span>
+        </div>
+
+        <div class="form-group">
+            <label>Licensee / User Name</label>
+            <input type="text" id="licensee-name" placeholder="e.g., Client Name or Company">
+        </div>
+
+        <div class="form-group">
+            <label>Registered / Activation Email</label>
+            <input type="email" id="licensee-email" placeholder="client@company.com">
+        </div>
+
+        <div class="form-group">
+            <label>Machine Code<span class="opt"> — optional (pre-lock to one PC)</span></label>
+            <input type="text" id="hwid" placeholder="Paste the Machine Code from the plugin's Activation screen" spellcheck="false" style="font-family: Consolas, Menlo, monospace; font-size: 0.72rem;">
+            <div class="hint">Leave empty to let the key lock to the first PC that activates it.</div>
+        </div>
+
+        <div class="form-group">
+            <label>License Type</label>
+            <select id="license-type" onchange="onTypeChange()">
+                <option value="trial">Trial (7 Days)</option>
+                <option value="monthly">Monthly (30 Days)</option>
+                <option value="yearly">Yearly (365 Days)</option>
+                <option value="permanent">Permanent / Lifetime</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Expiration Date</label>
+            <input type="date" id="expiry-date">
+        </div>
+
+        <button class="btn-primary" onclick="generateKey()">Generate License Key</button>
+
+        <div class="output-box" id="output-container">
+            <div class="output-head">
+                <h4>Generated Key</h4>
+                <button class="btn-copy" onclick="copyKey()">Copy Key</button>
+            </div>
+            <textarea id="license-key-output" readonly></textarea>
+            <div class="summary" id="key-summary"></div>
+        </div>
+
+        <div class="footer">
+            Developed by <strong>Ayush Gupta</strong> | Archinsights Studios
+            <div class="lockline"><span class="dot"></span> Compatible with legacy Archinsights Railing Suite keys</div>
+        </div>
+    </div>
+
+    <script>
+        // MUST stay byte-identical to RailForge::Core::Licenses::SECRET_KEY.
+        // The same secret signs both RailForge Pro and legacy suite keys.
+        const SECRET_KEY = "ArchinsightsStudiosRailingSuiteSecretKey2026!";
+
+        window.onload = () => {
+            setDefaultDate(7);
+        };
+
+        function setDefaultDate(daysAhead) {
+            const today = new Date();
+            const futureDate = new Date(today.getTime() + daysAhead * 24 * 60 * 60 * 1000);
+            const yyyy = futureDate.getFullYear();
+            const mm = String(futureDate.getMonth() + 1).padStart(2, '0');
+            const dd = String(futureDate.getDate()).padStart(2, '0');
+            document.getElementById('expiry-date').value = `${yyyy}-${mm}-${dd}`;
+        }
+
+        function onTypeChange() {
+            const type = document.getElementById('license-type').value;
+            const dateField = document.getElementById('expiry-date');
+
+            if (type === 'permanent') {
+                dateField.value = '';
+                dateField.disabled = true;
+            } else {
+                dateField.disabled = false;
+                if (type === 'trial') setDefaultDate(7);
+                else if (type === 'monthly') setDefaultDate(30);
+                else if (type === 'yearly') setDefaultDate(365);
+            }
+        }
+
+        // HMAC-SHA256 via the browser Web Crypto API (same scheme as the plugin).
+        async function generateHMAC(message, secret) {
+            const encoder = new TextEncoder();
+            const keyData = encoder.encode(secret);
+            const messageData = encoder.encode(message);
+
+            const cryptoKey = await window.crypto.subtle.importKey(
+                "raw",
+                keyData,
+                { name: "HMAC", hash: { name: "SHA-256" } },
+                false,
+                ["sign"]
+            );
+
+            const signature = await window.crypto.subtle.sign("HMAC", cryptoKey, messageData);
+
+            return Array.from(new Uint8Array(signature))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+        }
+
+        async function generateKey() {
+            const user = document.getElementById('licensee-name').value.trim();
+            const email = document.getElementById('licensee-email').value.trim();
+            const hwid = document.getElementById('hwid').value.trim();
+            const type = document.getElementById('license-type').value;
+            const expiry = document.getElementById('expiry-date').value;
+
+            if (!user) { alert("Please enter a licensee name."); return; }
+            if (!email) { alert("Please enter the registered email."); return; }
+
+            const payload = { user: user, email: email, type: type };
+
+            if (hwid) payload.hwid = hwid;
+
+            if (type !== 'permanent') {
+                if (!expiry) { alert("Please select an expiration date."); return; }
+                payload.expires = expiry;
+            }
+
+            const jsonString = JSON.stringify(payload);
+
+            // Base64 encode JSON (UTF-8 safe), then sign — identical to the plugin.
+            const payloadB64 = btoa(unescape(encodeURIComponent(jsonString)));
+            const signature = await generateHMAC(payloadB64, SECRET_KEY);
+            const licenseKey = `${payloadB64}.${signature}`;
+
+            const outputBox = document.getElementById('license-key-output');
+            outputBox.value = licenseKey;
+            document.getElementById('output-container').style.display = 'block';
+            document.getElementById('key-summary').innerHTML =
+                `<strong>${escapeHTML(user)}</strong> · ${type}<br>` +
+                (type === 'permanent' ? 'Never expires' : `Expires ${escapeHTML(expiry)}`) +
+                (hwid ? ' · <span class="okc">pre-locked</span> to the pasted machine code'
+                      : ' · locks to the first PC that activates it');
+        }
+
+        function escapeHTML(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function copyKey() {
+            const outputBox = document.getElementById('license-key-output');
+            outputBox.select();
+            document.execCommand('copy');
+            alert("License key copied to clipboard!");
+        }
+    </script>
+</body>
+</html>
