@@ -1,165 +1,249 @@
-# RailForge Pro
+<div align="center">
 
-**RailForge Pro** is a SketchUp extension that generates architectural railings along any
-path — walls, balconies, stair strings, curved decks — from a reusable railing component
-model. Built by **Archinsights Studios** (developer: **Ayush Gupta**), it is the successor
-of *Archinsights Railing Suite*, rebuilt on a cleaner, faster, testable engine.
+<img src="docs/img/banner.svg" alt="RailForge Pro — Architectural Railing Generator for SketchUp" width="100%">
 
-- Works in **SketchUp 2019 → 2025** (Windows & macOS)
-- **Smooth curves and welded corner joints** — tangent-blended frames, miter-forged corners
-- **Every unit system** — mm, cm, m, inches, decimal feet, feet + inches (to nearest 1/16")
-- **Encrypted everything** — license and settings sealed with AES-256-CBC + HMAC-SHA256
-- **Memory** — restores your last settings, named presets, recent component list
-- **Auto-updates** — checks GitHub releases in the background and installs one click
-- Existing **Archinsights Railing Suite license keys keep working** — they migrate automatically
+**RailForge Pro** · Architectural Railing Generator for SketchUp
+Developed by **Ayush Gupta** — Archinsights Studios
 
----
+<br>
 
-## Install
+<img src="docs/img/badge-version.svg" alt="version v2.0.0" width="112">&nbsp;
+<img src="docs/img/badge-tests.svg" alt="tests 72 / 72 passing" width="106">&nbsp;
+<img src="docs/img/badge-units.svg" alt="units 7 modes" width="106">&nbsp;
+<img src="docs/img/badge-encryption.svg" alt="encryption AES-256 + HMAC" width="140">
 
-### From the Extension Warehouse
-1. Open `Extensions → Extension Warehouse` inside SketchUp.
-2. Search **RailForge Pro** and click **Install**.
+<br>
 
-### From an .rbz file
-1. Download `railforge.rbz`.
-2. `Extensions → Extension Manager → Install Extension` and pick the file.
-3. Restart SketchUp if prompted. Two toolbar buttons appear:
-   - **RailForge Pro** — opens the generator dialog
-   - **Prepare Railing Component** — prepares the open model for use as a module
+[`Architecture`](docs/architecture.md) · [`Testing`](docs/testing.md) · [`Publishing & Updates`](docs/publishing-and-updates.md) · [`Warehouse`](docs/extension-warehouse.md) · [`Changelog`](CHANGELOG.md) · [`License`](LICENSE.md)
 
-### Menus
-` Extensions → RailForge Pro → Open RailForge Pro / Prepare Railing Component / Check for Updates`
+</div>
 
 ---
 
-## Quick start
+## 🤔 Why RailForge Pro
 
-1. Draw (or select) any connected run of edges: straight, curved, or stairs.
-2. Open RailForge Pro **→ Generator tab → Detect** — path stats appear (edges, lengths, loops).
-3. Pick your **railing component** (.skp) — press *Prepare Component* first if your railing
-   isn't prepared yet (groups posts, leaves rails loose, aligns the origin).
-4. Enter the rail height in any unit (`900`, `90 cm`, `0.9 m`, `36` in, `3'-6"`), choose the
-   unit from the **unit selector**, or leave **Auto · model**.
-5. Press **Generate Railing**.
+Pick any connected run of edges — straight, curved, up stairs, around a balcony — and
+RailForge Pro flows a reusable railing component along it, then **forges smooth welded
+corner joints automatically**. It is the complete rebuild of *Archinsights Railing Suite*:
+faster engine, richer UI, every unit system, and encrypted everything.
 
-### Advanced engine options (Generator ▸ Advanced Engine)
-
-| Option | Default | What it does |
-|---|---|---|
-| Bend resolution | `6 in` | Slice spacing for bending modules along curves (1" ultra-fine → custom 1–48") |
-| Corner angle threshold | `30°` | Turns sharper than this are treated as true corners |
-| Weld & miter corners | on | Slices the two adjacent modules and re-glues them along the corner bisector — smooth, solid joints |
-| Posts plumb-vertical | on | Posts stay vertical on slopes/stairs; off follows the slope |
-| Twist along path | `0°` | Spirals the module profile along the path |
-| Lateral / vertical offset | `0` | Shifts modules relative to the path |
-| End segment | `Trim` | `Trim` cuts the last module to fit; `Distribute` stretches modules evenly |
-| Lock aspect ratio | on | Keeps the module proportional while resizing |
+| 🧩 | Feature | What you get |
+|:--:|:---|:---|
+| 📐 | **Every unit system** | `mm · cm · m · in · ft · ft-in` + model-Auto — parse `3'-6 1/2"`, `40cm`, `1,2 m`, fractions, suffix overrides |
+| 🌊 | **Smooth curves** | Constant-bandwidth tangent blending with adjustable bend resolution (1″–48″) |
+| 🔗 | **Welded corners** | Bisector-miter slices re-glue adjoining modules into solid, seamless joints |
+| 🧠 | **Memory** | Restores last settings, named presets, recent components — all encrypted |
+| 🔐 | **Encrypted storage** | AES-256-CBC + HMAC-SHA256 (encrypt-then-MAC) bound to your PC fingerprint |
+| 🔄 | **Auto-updates** | Background release check → download → one-click install |
+| 🔑 | **Legacy keys work** | Suite v1.x licenses migrate automatically — same signature secret |
 
 ---
 
-## Units (Generator)
+## 🖼️ Screenshots
 
-The **unit selector** sets how plain numbers are interpreted:
-
-| Choice | Input `4` means | Display style |
-|---|---|---|
-| `Auto · model` | whatever the model uses | follows model |
-| `mm` | millimeters | `900 mm` |
-| `cm` | centimeters | `90 cm` |
-| `m` | meters | `0.9 m` |
-| `in` | inches | `36 in` |
-| `ft` | decimal feet | `3.0 ft` |
-| `ft-in` | feet + inches | `3'-6"` (nearest 1/16") |
-
-A number with an **explicit suffix always wins** over the dropdown:
-`40cm`, `1.2m`, `3.5in`, `6'`, `3'-6 1/2"`, `12 mm`, mixed fractions `4 5/8`, comma decimals
-`0,9 m` — all accepted (with or without the metric/imperial quotes).
-
----
-
-## License & activation
-
-RailForge Pro is licensed per seat. Two activation modes:
-
-1. **Online (default)** — enter the email + license key and press *Activate*, or
-2. **Offline** — paste the key; it is verified locally against its cryptographic signature.
-
-Your **Machine Code** (shown on the activation screen) can optionally be pre-locked into the
-key by your seller. Otherwise the key binds to the first PC that activates it.
-
-### If you already have an Archinsights Railing Suite license
-Nothing to do: on first run the old stored license is **found, migrated into the encrypted
-vault, and cleared from the old location**. Your key, your PC lock, your expiry — preserved.
-
-> All license and settings data is stored **encrypted** (AES-256-CBC, HMAC-SHA256
-> encrypt-then-MAC) with a key derived from your machine fingerprint. Reading the file on
-> another PC (or a tampered file) yields nothing.
-
-### Deactivate
-`Account tab → Deactivate this PC` — removes the key from this machine so you can move it.
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/img/02-generator.png" alt="Generator tab" width="100%"><br>
+      <sub><b>🧭 Generator</b> — detect the path, pick a component, set any unit system, forge</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/img/03-advanced-engine.png" alt="Advanced engine controls" width="100%"><br>
+      <sub><b>⚙️ Advanced Engine</b> — bend resolution, corner welding, plumb posts, twist, offsets</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/img/04-memory.png" alt="Memory tab" width="100%"><br>
+      <sub><b>🧠 Memory</b> — restore-on-open, nameable presets, recent components</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/img/05-account.png" alt="Account tab" width="100%"><br>
+      <sub><b>👤 Account</b> — license status, in-app updates, diagnostics</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/img/01-license-gate.png" alt="Activation gate" width="100%"><br>
+      <sub><b>🔑 Activation</b> — machine code shown for pre-locking, online + offline activation</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/img/06-toolbar-icons.png" alt="Toolbar icons" width="100%"><br>
+      <sub><b>🖌️ Toolbar icons</b> — dark &amp; light SketchUp toolbars, 16px / 24px + SVG sources</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Memory (Memory tab)
+## 🚀 Quick Start
 
-- **Restore last used settings on open** — restores the complete Generator state,
-  including the component path (toggle it off for privacy or shared workstations)
-- **Presets** — name and snapshot the current Generator settings; reload any time
-- **Recent components** — last 8 .skp files, one click to re-select
+1. **Install** — `Extensions → Extension Manager → Install Extension` and pick `railforge.rbz`
+   (or one click from the [Extension Warehouse](docs/extension-warehouse.md)).
+2. **Prepare your railing** — open your railing model in SketchUp and press the
+   <kbd>Prepare Railing Component</kbd> toolbar button
+   *(groups posts · leaves rails loose · aligns origin)*.
+3. **Select a path** — any connected edges, a group of edges, a curved wall, stairs.
+4. **Open the dialog** — <kbd>RailForge Pro</kbd> toolbar button → **Detect**.
+5. **Set height in any unit** and press <kbd>Generate Railing</kbd>.
 
-## Updates (Account tab)
-
-- **Check** — queries the release feed for a newer version
-- **Download** — streams the official .rbz into a temp folder
-- **Install** — hands the file to SketchUp's Extension manager (restart if asked)
-- *Download automatically* — background silent check + pre-download, still requires
-  one click on **Install**
+> 💡 **Tip:** the height field accepts `900`, `90 cm`, `0.9 m`, `36`, `3.5 in`, `6'`,
+> `3'-6"`, even `3'-6 1/2"` and comma decimals `0,9 m` — with an explicit suffix, the
+> unit dropdown is overridden automatically.
 
 ---
 
-## For developers
+## 🧭 The Generator
+
+<p align="center">
+  <img src="docs/img/02-generator.png" alt="Generator tab" width="720">
+</p>
+
+- **Path** — live stats after *Detect*: edge count, path count, total length
+  (`143'-8 1/4"` above — exact ft-in display), closed-loop detection.
+- **Component** — browse or re-pick from recent components (last 8 remembered),
+  instant module size chip + estimated module count.
+- **Rail** — height in any unit, end behavior, aspect locking.
+
+### ⚙️ Advanced Engine
+
+| Option | Default | Meaning |
+|:---|:---:|:---|
+| 🎚️ Bend resolution | `6 in` | Slicing spacing along curves — `1″` ultra-fine → `12″` fast → any custom `1–48″` |
+| 📐 Corner angle threshold | `30°` | Turns sharper than this become true corners |
+| 🔗 Weld & miter corners | ✅ on | Adjacent modules sliced & re-glued along the corner bisector — *smooth welded joints* |
+| 🏗️ Posts plumb-vertical | ✅ on | Off ⇒ posts follow slope (stairs/ramps) |
+| 🌀 Twist along path | `0°` | Spiral the profile along the run |
+| ↔️↕️ Lateral / vertical offset | `0` | Shift modules off the path surface |
+| ✂️ End segment | `Trim` | `Trim` cuts the last module; `Distribute` stretches modules evenly |
+| 🔒 Lock aspect ratio | ✅ on | Keeps the module proportional while resizing |
+
+---
+
+## 🧠 Memory & 👤 Account
+
+<p align="center">
+  <table>
+    <tr>
+      <td align="center" width="50%"><img src="docs/img/04-memory.png" alt="Memory" width="460"></td>
+      <td align="center" width="50%"><img src="docs/img/05-account.png" alt="Account" width="460"></td>
+    </tr>
+  </table>
+</p>
+
+- **Restore-on-open** — full Generator state (component path included) returns when the
+  dialog opens; one toggle to turn off for shared workstations.
+- **Presets** — snapshot any settings under a name (*“Balcony steel”*, *“Deck curve”*…),
+  load or delete from the list.
+- **Updates** — Check ⟶ Download ⟶ Install with live progress; optional automatic
+  pre-download. Release notes open from the dialog. See
+  [`docs/publishing-and-updates.md`](docs/publishing-and-updates.md) for the release contract.
+
+---
+
+## 🔑 Licensing
+
+Activation is cryptographic — keys are HMAC-SHA256-signed payloads
+`base64(json{user, email, type[, expires][, hwid]}).signature`:
+
+- **Online** — enter email + key, press *Activate*.
+- **Offline** — paste the key; it validates locally against its signature. No network needed.
+- **Machine binding** — the 16-hex **Machine Code** (shown on the gate) locks the seat to
+  the first activating PC, or can be pre-locked into the key by your seller.
+- **Legacy import** — an installed *Railing Suite v1.x* key migrates to the encrypted vault
+  on first run, then is blanked from the old registry. Nothing to do, nothing lost.
+
+<div align="center">
+  <img src="docs/img/07-license-generator.png" alt="License Generator tool" width="430"><br>
+  <sub><b>🧾 Seller tool</b> — rebranded offline key generator
+  (<code>tools/license_generator.html</code>) with optional machine-code pre-lock</sub>
+</div>
+
+> 🔐 **At rest:** license + memory slots are sealed with AES-256-CBC (fresh random IV per
+> write) + HMAC-SHA256 over IV‖ciphertext, keys derived from the PC fingerprint
+> (encrypt-then-MAC). A tampered or moved file rebuilds defaults — it never crashes and
+> never leaks.
+
+---
+
+## 🔄 Update flow
+
+```mermaid
+flowchart LR
+    A[⏰ Background / press Check] --> B[🔎 Compare versions]
+    B -->|newer| C[⬇️ Stream .rbz asset<br>to temp dir + progress]
+    B -->|same| Z[(✅ Up to date)]
+    C --> D{👤 Press Install}
+    D --> E[📦 Sketchup.install_from_file]
+    E --> F[🎉 Restart if asked]
+```
+
+Network work runs on a worker thread; SketchUp API only on the main thread. Nothing
+installs without your click.
+
+---
+
+## 🧪 For Developers
+
+<details open>
+<summary><b>Project anatomy</b></summary>
 
 ```text
 railforge/
-├── railforge.rb              # entry point (loads core + plugin)
-├── railforge/core/           # PURE Ruby — no SketchUp dependency, fully unit-tested
-│   ├── common.rb             #   V3 vector math
-│   ├── polyline.rb           #   smoothing, tangents, sampling
-│   ├── planner.rb            #   chain walking, run splitting, steps, slices, corners
-│   ├── units.rb              #   parsing/formatting for all 7 unit modes
-│   ├── vault.rb              #   AES-256-CBC + HMAC-SHA256 sealed storage
-│   ├── memstore.rb           #   settings / presets / recents / prefs
-│   └── license.rb            #   HMAC license validation (compatible with legacy keys)
-├── railforge/plugin/         # SketchUp glue
-│   ├── app.rb                #   HtmlDialog controller + generation engine
-│   ├── hardware.rb           #   hardware fingerprint / vault seed
-│   └── updater.rb            #   release feed, download, install
-├── ui/                       # index.html + style.css + app.js (no external requests)
-├── assets/                   # toolbar icons (PNG 16/24 + SVG)
-├── tests/                    # 72 test cases — pure-Ruby, no SketchUp needed
+├── railforge.rb               # entry point + version constants
+├── railforge/core/            # PURE Ruby — no SketchUp dependency, fully tested
+│   ├── common.rb  polyline.rb  planner.rb  units.rb
+│   ├── vault.rb   memstore.rb  license.rb
+├── railforge/plugin/          # SketchUp glue
+│   ├── app.rb  hardware.rb  updater.rb
+├── ui/                        # index.html · style.css · app.js  (no external requests)
+├── assets/                    # toolbar icons: railforge_open/prepare {16,24}.png + .svg
+├── tests/                     # 72 pure-Ruby tests — runs without SketchUp
 ├── tools/
-│   ├── make_icons.mjs        # regenerates the toolbar PNGs (node tools/make_icons.mjs)
-│   ├── build_rbz.ps1         # builds dist/railforge.rbz
-│   └── license_generator.html# offline seller tool (key generation)
-└── docs/                     # architecture, testing, publishing, warehouse guides
+│   ├── build_rbz.ps1          # builds dist/railforge.rbz (forward-slash zip entries)
+│   ├── make_icons.mjs         # regenerates toolbar PNGs —   node tools/make_icons.mjs
+│   └── license_generator.html # seller key generator
+└── docs/                      # 📚 architecture · testing · publishing · warehouse
 ```
 
-### Build the .rbz
+</details>
+
+<details open>
+<summary><b>Build · Test · Check</b></summary>
 
 ```powershell
+# build the installer  →  dist/railforge.rbz
 powershell -ExecutionPolicy Bypass -File tools\build_rbz.ps1
-# → dist/railforge.rbz
+
+# run the pure-Ruby engine suite (72 tests)
+ruby tests\run_tests.rb
+
+# static checks
+Get-ChildItem -Recurse -Filter *.rb | ForEach-Object { ruby -c $_.FullName }
+node --check ui\app.js
 ```
 
-### Run the test suite
+</details>
 
-```powershell
-ruby tests\run_tests.rb        # 72 passing tests, no SketchUp required
-```
+<details>
+<summary><b>📚 Documentation index</b></summary>
 
-Detailed guides live in [`docs/`](docs/).
+| Doc | Contents |
+|:---|:---|
+| 🏗️ [`docs/architecture.md`](docs/architecture.md) | two-layer design, engine pipeline, crypto, callback contract, updater FSM |
+| 🧪 [`docs/testing.md`](docs/testing.md) | how to run/extend the 72-test suite + manual QA protocol |
+| 📦 [`docs/publishing-and-updates.md`](docs/publishing-and-updates.md) | version bumps, tags, release asset contract for auto-update |
+| 🏪 [`docs/extension-warehouse.md`](docs/extension-warehouse.md) | Warehouse listing checklist + reviewer QC walkthrough |
+| 📜 [`CHANGELOG.md`](CHANGELOG.md) · [`LICENSE.md`](LICENSE.md) | history · legal EULA |
+
+</details>
 
 ---
 
-RailForge Pro · v2.0.0 · developed by **Ayush Gupta** — Archinsights Studios
+<div align="center">
+
+**RailForge Pro** · v2.0.0
+Developed by **Ayush Gupta** · Archinsights Studios
+*Smooth curves. Welded corners. Every unit. Encrypted.*
+
+</div>

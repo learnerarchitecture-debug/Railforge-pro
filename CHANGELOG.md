@@ -1,7 +1,13 @@
-# Changelog
+<div align="center">
+
+# 📜 Changelog
 
 All notable changes to **RailForge Pro** are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
+
+<img src="docs/img/badge-version.svg" alt="v2.0.0" width="112">
+
+</div>
 
 ---
 

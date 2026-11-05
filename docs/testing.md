@@ -1,25 +1,32 @@
-# Testing
+<div align="center">
 
-The RailForge Pro engine is a **pure-Ruby core with a complete offline test suite** —
-every rule the plugin enforces (units, path planning, smoothing, persistence,
-crypto, licensing, updater) is checked without opening SketchUp.
+# 🧪 Testing
 
-## Running the suite
+**72 pure-Ruby tests certify the engine** — before it ever touched a SketchUp session.
 
-Any Ruby ≥ 3.0 ( developments used 3.2.2, portable):
+<img src="docs/img/badge-tests.svg" alt="tests 72/72" width="106">
+
+</div>
+
+---
+
+## ▶️ Run the suite
+
+Any Ruby ≥ 3.0 (development used portable 3.2.2):
 
 ```powershell
 cd railforge
 ruby tests\run_tests.rb
 ```
 
-Expected output ends with:
+Expected tail:
 
-```
+```text
+PASS 72 check_now with empty repo fails fast with clear message
 72 passed, 0 failed, 72 total
 ```
 
-Every `tests/tc_*.rb` file also **runs standalone**:
+Every file also **runs standalone**:
 
 ```powershell
 ruby tests\tc_units.rb
@@ -27,62 +34,68 @@ ruby tests\tc_planner.rb
 ...
 ```
 
-## Syntax + static checks
+### 🕵️ Static checks
 
 ```powershell
-# every Ruby file must compile
 Get-ChildItem -Recurse -Filter *.rb | ForEach-Object { ruby -c $_.FullName }
-
-# the dialog script must parse
 node --check ui\app.js
 ```
 
-## What is covered
+---
 
-| Suite | Highlights |
-|---|---|
-| `tc_units.rb` | All 7 unit modes; metric exactness (mm/cm/m to the exact inch scale); imperial parsing (`3'-6"`, `6'`, fractions `4 5/8`, comma decimals); suffix-overrides-dropdown; ft-in formatting to nearest 1/16 with reduced fractions; parse/format roundtrip within 1/16"; invalid → `nil`. |
-| `tc_polyline.rb` | Length, clamping beyond ends, bisector tangent smoothing, non-smooth mode, arc-length sampling, duplicate collapse, loop support, unit-length tangent field, degenerate safety. |
-| `tc_planner.rb` | Chain walking (orientation-agnostic, loops, T-junction split flow-first, zero-length skip), run splitting by corner threshold, trim/distribute steps, flip handling, slice positions + cap, corner miter geometry, module estimation, whole-plan agreement. |
-| `tc_vault.rb` | Seal/unseal roundtrip, unique blobs per call (random IV), tampered ciphertext rejected, tampered MAC rejected, wrong seed rejected, malformed → `nil` (never raises). |
-| `tc_memstore.rb` | License/persistence, last-settings + presets + recents roundtrip, preset validation, selective delete, recents cap + clear, updater config, corrupted blobs → defaults, foreign seed rejection, ui pref merge. |
-| `tc_license.rb` | Key format validation, email matching (case-insensitive), tampered signature, missing fields, HWID lock (payload-bound and store-bound), expiry date messages, expiring-today validity, **signature scheme parity with the offline HTML generator**. |
-| `tc_updater.rb` | Semver compare, release-JSON parse (largest .rbz asset wins, friendly error when none, friendly error without a release), snapshot shape JSON-safety + completeness, repo sanitization (URLs, `.git` suffix), fail-fast empty repo. |
+## 🗂️ Coverage map
 
-## Test support kit
+| Suite | Highlights | ✓ |
+|:--|:--|:--:|
+| 📏 `tc_units.rb` | Exact metric-to-inch scale (mm/cm/m identical); imperial parsing `3'-6"`, `6'`, fractions `4 5/8`, comma decimals; **suffix overrides dropdown**; ft-in display ≤ 1/16″; roundtrip precision; invalid ⇒ `nil` | 13 |
+| 🌊 `tc_polyline.rb` | Bisector smoothing, clamps, arc-length sampling, closed loops, unit-length tangents, degenerate safety | 9 |
+| 🗺️ `tc_planner.rb` | Chain walk (orientation-agnostic, loops, T-junctions flow-first), split threshold, trim/distribute, flips, slices + cap, miter corners, whole-plan coherence | 18 |
+| 🔐 `tc_vault.rb` | Roundtrip, unique IVs per call, **tamper rejected twice ways**, foreign seeds, malformed ⇒ `nil` never raises | 5 |
+| 🧠 `tc_memstore.rb` | License persistence, last-settings + presets + recents roundtrip, selective deletes, cap 8, updater config, corrupted blobs ⇒ defaults, seed isolation, ui-pref merge | 9 |
+| 🔑 `tc_license.rb` | Format + email matching (case-insensitive), tampered signature, HWID payload & store binding, expiry messages, expiring-today, **HTML-generator signature parity** | 13 |
+| 🔄 `tc_updater.rb` | Semver compare, largest-.rbz-asset rule, friendly no-release/no-asset errors, JSON-safe snapshots, repo sanitization, fail-fast empty repo | 5 |
 
-`tests/support/testkit.rb` provides a tiny `Test` harness (assertions, sub-tests,
-pass/fail counting) so the same expectations run standalone and via the runner.
+> 💪 **Why it matters:** these are the exact rules the UI depends on — and because the
+> core is dependency-free, all of it runs in seconds without opening SketchUp.
 
-## Writing new tests
+---
 
-1. Create `tests/tc_<area>.rb`.
-2. Top of file:
+## ✍️ Add a test
+
+1. Create `tests/tc_<area>.rb`, top:
 
 ```ruby
-require_relative 'support/testkit'   # standalone-safe harness + load of core
+require_relative 'support/testkit'
 ```
 
-3. Express expectations:
+2. Express expectations:
 
 ```ruby
-Test.it 'what should hold' do
-  result = RailForge::Core::Something.method(input)
-  Test.assert_eq(result, expected)
+Test.it 'describes the expectation' do
+  Test.assert_eq(RailForge::Core::Something.compute(x), expected)
 end
 ```
 
-4. Add the file to `tests/run_tests.rb` and run the suite.
+3. Register the file in `tests/run_tests.rb` and re-run.
 
-## Manual QA protocol (SketchUp, before publishing)
+---
 
-1. Install `dist/railforge.rbz` via Extension Manager; confirm menu + toolbar icons.
-2. Open the dialog on an empty model → license gate; enter a key → unlocked, persists
-   after restart (vault, not registry).
-3. Feed prepared + unprepared components; detect straight/curved/stair/loop selections.
-4. Generate each unit mode; verify exact heights with a ruler in-file.
-5. Toggle weld corners / plumb posts / twist / offsets; inspect joints in closeups.
-6. Memory tab: save/reload preset, restore-on-open on restart, recent components.
-7. Updates: Check (no release → clean message), tag a release with a new .rbz →
-   found → downloaded → installed (restart prompt honored).
-8. Old machine: verify a suite (v1.x) license migrates on first run.
+## 🕹️ Manual QA protocol (SketchUp, before publishing)
+
+- [ ] Install `dist/railforge.rbz` on a **clean** machine → menus + toolbar icons appear
+- [ ] License gate blocks until a valid key; key **persists after restart** (vault, not registry)
+- [ ] Detect on straight / curved / stair / loop selections — stats match the drawing
+- [ ] Generate in each unit mode — measure heights in-file (they must be exact)
+- [ ] Toggle 🔗 weld corners, 🏗️ plumb posts, 🌀 twist, offsets — inspect joints close-up
+- [ ] Memory: preset save/load, restore-on-open across restart, recents behave (cap 8)
+- [ ] Updates: Check with no release → clean message; publish one → found → downloaded → installed
+- [ ] Legacy suite license auto-migrates on first run and keeps unlocking
+
+---
+
+<div align="center">
+
+**RailForge Pro** · developed by Ayush Gupta — Archinsights Studios
+[channel](../README.md) 👈 back to README
+
+</div>

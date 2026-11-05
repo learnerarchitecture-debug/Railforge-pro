@@ -1,90 +1,121 @@
-# Publishing & automatic updates
+<div align="center">
 
-RailForge Pro's auto-updater consumes a **public release feed**. Every installed copy
-checks the feed for a newer `VERSION`, downloads the attached .rbz and installs it
-through SketchUp's Extension Manager. This guide covers the exact steps a release
-requires, so downloads always land.
+# 🚢 Publishing & Automatic Updates
 
-## The feed contract
+**How a release reaches users** — and what the exact contract is so the in-app
+updater never misses one.
 
-The plugin GETs:
+</div>
+
+---
+
+## 📡 The feed contract
+
+Every installed copy GETs:
 
 ```
 https://api.github.com/repos/<owner>/<repo>/releases/latest
 ```
 
-The repository is configured product-side (the default repo is compiled into
-`plugin/updater.rb` as `DEFAULT_REPO`); users never type it anywhere.
+The repository is baked into the product (`plugin/updater.rb → DEFAULT_REPO`,
+currently `learnerarchitecture-debug/Railforge-pro`). Users never type it.
 
-**A release is understood by the plugin when:**
+**The plugin understands a release when:**
 
-| Aspect | Requirement |
-|---|---|
-| `tag_name` | `v2.0.1`-style semver (a leading `v` is optional), compared against `RailForge::VERSION` |
-| Assets | **exactly one (or the largest) `.rbz` file attached** — e.g. `railforge-2.0.1.rbz` |
-| Asset name | must end in `.rbz` |
-| Draft/pre-release | must be **published** (latest endpoint only sees final releases) |
+| 🧾 Aspect | ✅ Requirement |
+|:--|:--|
+| `tag_name` | `v2.0.1`-style semver (a leading `v` is optional); compared against `RailForge::VERSION` |
+| 📦 Assets | at least one `.rbz` attached — the **largest** wins |
+| 📝 Asset name | must end in `.rbz`, e.g. `railforge-2.0.1.rbz` |
+| 👁️ Visibility | release must be **published** — drafts & pre-releases are invisible to `latest` |
 
-The release's `html_url` is offered to users as *View release notes*.
+The release's webpage doubles as the **“View release notes”** button target in the UI.
 
-## Version bump checklist (before tagging)
+---
 
-1. `railforge.rb` — bump `VERSION = '2.0.1'` (this is the semver the updater compares).
-2. `CHANGELOG.md` — add the `[2.0.1]` section.
-3. `ui/index.html` — footer/chip version references are pushed at runtime from
-   `RailForge::VERSION`, so no edits needed there.
-4. Run the suite + syntax checks (see [testing.md](testing.md)).
-5. Build the installer:
+## 🧾 Version bump checklist
+
+- [ ] 1️⃣ `railforge.rb` → `VERSION = '2.0.1'` (the semver the updater compares)
+- [ ] 2️⃣ `CHANGELOG.md` → add the `[2.0.1]` section
+- [ ] 3️⃣ UI chips auto-follow — dialog versions are pushed from `RailForge::VERSION` at runtime
+- [ ] 4️⃣ `ruby tests\run_tests.rb` → **72/72**, plus syntax checks (see [testing.md](testing.md))
+- [ ] 5️⃣ Build:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\build_rbz.ps1
-# → dist\railforge.rbz   (rename to railforge-2.0.1.rbz optional)
+# → dist/railforge.rbz
 ```
 
-6. Install the built rbz on a clean machine and smoke-test generation once.
+- [ ] 6️⃣ Smoke-test the built rbz on a clean machine (generation once, license persists)
 
-## Performing a release
+---
+
+## 🚀 Ship it
 
 ```powershell
-# 1. commit
+# 1) commit + tag (tag = VERSION exactly)
 git add -A
 git commit -m "RailForge Pro 2.0.1"
-
-# 2. tag the version exactly as VERSION
 git tag v2.0.1
 git push origin main --tags
 
-# 3. create the GitHub release for the tag and UPLOAD dist\railforge.rbz as an asset
-# (via the web UI: Releases → Draft new release → choose tag v2.0.1 →
-#  drag dist\railforge.rbz into the attachments → Publish)
+# 2) GitHub → Releases → Draft a new release → pick tag v2.0.1
+#    → drag dist/railforge.rbz into attachments → ✅ Publish
 ```
 
-The **publish** action is what makes the copy visible to `releases/latest` — draft
-releases and tags without a published release are invisible to the updater.
+> ⚠️ **Publishing is the magic step.** A tag without a *published* release — or a release
+> without an attached `.rbz` — is invisible to the updater. If users report staying on an
+> old version, check those two things first.
 
-### What users experience
+---
 
-1. The dialog (Account tab, or automatically in the background when *download
-   automatically* is on) reports **Update found**.
-2. **Download** streams the attached rbz into SketchUp's temp dir with a live progress bar.
-3. **Install** hands the file to `Sketchup.install_from_file` (main thread) — SketchUp
-   shows its native Extension Manager install prompt; a restart is requested if needed.
+## 👥 What users experience
 
-Failure cases degrade gracefully: no network → error text in the Account card; no asset
-attached → a precise "no installer attached to the latest release" message. Nothing
-installs without the user pressing Install.
+```mermaid
+sequenceDiagram
+    participant UI as 🖥️ Account tab
+    participant App as ⚙️ Updater (worker)
+    participant GH as 🌐 Release feed
+    participant SK as 📦 SketchUp installer
+    UI->>App: Check (or silent auto-check)
+    App->>GH: releases/latest
+    GH-->>App: v2.1.0 + .rbz asset
+    App-->>UI: 🔔 Update found: v2.1.0
+    UI->>App: Download
+    App-->>UI: ⏳ progress… → 📦 ready
+    UI->>App: Install (main thread)
+    App->>SK: install_from_file(.rbz)
+    SK-->>UI: 🎉 restart if needed
+```
 
-## Source repository vs. release repository
+| 🩹 Failure | User-visible behavior |
+|:--|:--|
+| No network | clear error text in the Account card, nothing breaks |
+| No `.rbz` on the release | precise “no installer attached to the latest release” message |
+| Same version | friendly “You are up to date (v2.0.0)” |
 
-- Development happens in the working repository; `git push` there.
-- The updater reads the **published releases** of the repo named in `DEFAULT_REPO`
-  (`plugin/updater.rb`). If the release feed ever moves to a different repo, change
-  that one constant and bump the version — users' stores migrate transparently since
-  the repo is validated/sanitized on each check.
+Nothing installs without the user pressing **Install** — even with auto-download on.
 
-## Extension Warehouse releases
+---
 
-When publishing on the Extension Warehouse, the store delivers its own install
-experience; the auto-updater doesn't replace Warehouse compliance — keep Warehouse
-version tags in sync so both channels agree (see
-[extension-warehouse.md](extension-warehouse.md)).
+## 🕳️ Source repo vs. feed repo
+
+- Development pushes happen in your working repository (`main` branch).
+- The updater follows the repo named in `DEFAULT_REPO`. If the feed ever moves, update
+  that one constant, bump the version, ship it — the repo value is re-validated on every
+  check, so already-installed copies follow the *new* version's constant.
+
+## 🏪 Warehouse pairing
+
+When the Extension Warehouse is also a channel, keep its listing version in lockstep with
+the feed so both paths offer the same build
+(see [`extension-warehouse.md`](extension-warehouse.md)).
+
+---
+
+<div align="center">
+
+**RailForge Pro** · developed by Ayush Gupta — Archinsights Studios
+[channel](../README.md) 👈 back to README
+
+</div>
