@@ -182,34 +182,44 @@ module RailForge
       end
 
       # Miter data between consecutive runs that touch within +tol+.
+      # For a closed loop the last and first run also meet, so a closure
+      # corner is appended (run_idx_a = last, run_idx_b = 0).
       # Returns an array of corner hashes:
       #   vertex, run_idx_a, run_idx_b, dir_in, dir_out, miter, angle
       def corners_between(runs, tol = 0.05)
         corners = []
         (0...(runs.size - 1)).each do |i|
-          a_last = runs[i].last
-          b_first = runs[i + 1].first
-          next unless V3.dist(a_last, b_first) < tol
-
-          pl_a = Polyline.new(runs[i])
-          pl_b = Polyline.new(runs[i + 1])
-          next if pl_a.empty? || pl_b.empty?
-
-          _, dir_in = pl_a.sample_at(pl_a.length)
-          _, dir_out = pl_b.sample_at(0.0)
-          bisector = V3.add(dir_in, dir_out)
-          miter = V3.len(bisector) > 1.0e-6 ? V3.norm(bisector) : V3.cross(dir_in, [0.0, 0.0, 1.0])
-          corners.push({
-            vertex: a_last,
-            run_idx_a: i,
-            run_idx_b: i + 1,
-            dir_in: dir_in,
-            dir_out: dir_out,
-            miter: miter,
-            angle: V3.angle_between(dir_in, dir_out)
-          })
+          corner = corner_data(runs[i], runs[i + 1], i, i + 1, tol)
+          corners.push(corner) if corner
+        end
+        if runs.size > 1
+          corner = corner_data(runs.last, runs.first, runs.size - 1, 0, tol)
+          corners.push(corner) if corner
         end
         corners
+      end
+
+      def corner_data(run_a, run_b, idx_a, idx_b, tol)
+        return nil if run_a.nil? || run_b.nil? || run_a.empty? || run_b.empty?
+        return nil unless V3.dist(run_a.last, run_b.first) < tol
+
+        pl_a = Polyline.new(run_a)
+        pl_b = Polyline.new(run_b)
+        return nil if pl_a.empty? || pl_b.empty?
+
+        _, dir_in = pl_a.sample_at(pl_a.length)
+        _, dir_out = pl_b.sample_at(0.0)
+        bisector = V3.add(dir_in, dir_out)
+        miter = V3.len(bisector) > 1.0e-6 ? V3.norm(bisector) : V3.cross(dir_in, [0.0, 0.0, 1.0])
+        {
+          vertex: run_a.last,
+          run_idx_a: idx_a,
+          run_idx_b: idx_b,
+          dir_in: dir_in,
+          dir_out: dir_out,
+          miter: miter,
+          angle: V3.angle_between(dir_in, dir_out)
+        }
       end
 
       # Rough module estimate for the UI stats card (no geometry touched).

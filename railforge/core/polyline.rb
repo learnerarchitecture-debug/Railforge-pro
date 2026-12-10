@@ -19,11 +19,11 @@ module RailForge
       # +smooth+ blends interior vertex tangents into angle bisectors so
       # small kinks render as continuous curves instead of hard flips.
       def initialize(points, smooth: true)
-        pts = points.filter_map do |p|
+        pts = points.map do |p|
           next nil if p.nil?
 
           [p[0].to_f, p[1].to_f, p[2].to_f]
-        end
+        end.compact
 
         # Collapse duplicate consecutive points.
         collapsed = []
@@ -48,7 +48,6 @@ module RailForge
         end
 
         @vtx_dirs = build_vertex_dirs(smooth)
-        @cursor = 0
       end
 
       def empty?
@@ -62,16 +61,9 @@ module RailForge
         return [@points.first, @segments.first[:dir]] if dist <= 0.0
         return [@points.last, @segments.last[:dir]] if dist >= @length
 
-        # Fast-forward the cursor when callers scan monotonically (warp).
-        @cursor = 0 if @segments[@cursor][:cum_end] < dist
-        seg = nil
-        while @cursor < @segments.length
-          seg = @segments[@cursor]
-          break if dist <= seg[:cum_end]
-
-          @cursor += 1
-        end
-        seg ||= @segments.last
+        # Binary search keeps arbitrary (non-monotonic) sampling correct;
+        # warping visits SketchUp vertices in storage order, not path order.
+        seg = @segments.bsearch { |s| s[:cum_end] >= dist } || @segments.last
 
         local = seg[:len] > 0.0 ? (dist - (seg[:cum_end] - seg[:len])) / seg[:len] : 0.0
         local = 0.0 if local.nan?

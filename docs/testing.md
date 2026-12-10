@@ -2,9 +2,9 @@
 
 # 🧪 Testing
 
-**72 pure-Ruby tests certify the engine** — before it ever touched a SketchUp session.
+**80 pure-Ruby tests certify the engine** — before it ever touched a SketchUp session.
 
-<img src="docs/img/badge-tests.svg" alt="tests 72/72" width="106">
+<img src="docs/img/badge-tests.svg" alt="tests 80/80" width="106">
 
 </div>
 
@@ -22,8 +22,8 @@ ruby tests\run_tests.rb
 Expected tail:
 
 ```text
-PASS 72 check_now with empty repo fails fast with clear message
-72 passed, 0 failed, 72 total
+PASS 80 auto-install uses install_from_archive and tolerates old arity
+80 passed, 0 failed, 80 total
 ```
 
 Every file also **runs standalone**:
@@ -38,7 +38,7 @@ ruby tests\tc_planner.rb
 
 ```powershell
 Get-ChildItem -Recurse -Filter *.rb | ForEach-Object { ruby -c $_.FullName }
-node --check ui\app.js
+node --check railforge\ui\app.js
 ```
 
 ---
@@ -47,13 +47,13 @@ node --check ui\app.js
 
 | Suite | Highlights | ✓ |
 |:--|:--|:--:|
-| 📏 `tc_units.rb` | Exact metric-to-inch scale (mm/cm/m identical); imperial parsing `3'-6"`, `6'`, fractions `4 5/8`, comma decimals; **suffix overrides dropdown**; ft-in display ≤ 1/16″; roundtrip precision; invalid ⇒ `nil` | 13 |
-| 🌊 `tc_polyline.rb` | Bisector smoothing, clamps, arc-length sampling, closed loops, unit-length tangents, degenerate safety | 9 |
-| 🗺️ `tc_planner.rb` | Chain walk (orientation-agnostic, loops, T-junctions flow-first), split threshold, trim/distribute, flips, slices + cap, miter corners, whole-plan coherence | 18 |
-| 🔐 `tc_vault.rb` | Roundtrip, unique IVs per call, **tamper rejected twice ways**, foreign seeds, malformed ⇒ `nil` never raises | 5 |
-| 🧠 `tc_memstore.rb` | License persistence, last-settings + presets + recents roundtrip, selective deletes, cap 8, updater config, corrupted blobs ⇒ defaults, seed isolation, ui-pref merge | 9 |
+| 📏 `tc_units.rb` | Exact metric-to-inch scale (mm/cm/m identical); imperial parsing `3'-6"`, `6'`, fractions `4 5/8`, comma decimals; **suffix overrides dropdown**; ft-in display ≤ 1/16″; roundtrip precision; invalid ⇒ `nil` | 14 |
+| 🌊 `tc_polyline.rb` | Bisector smoothing, clamps, arc-length sampling, closed loops, unit-length tangents, non-monotonic distance ordering, degenerate safety | 10 |
+| 🗺️ `tc_planner.rb` | Chain walk (orientation-agnostic, loops, T-junctions flow-first), split threshold, trim/distribute, flips, slices + cap, miter corners incl. closed-loop closure, whole-plan coherence | 16 |
+| 🔐 `tc_vault.rb` | Roundtrip, unique IVs per call, **tamper rejected twice ways**, foreign seeds, malformed ⇒ `nil` never raises | 6 |
+| 🧠 `tc_memstore.rb` | License persistence, last-settings + presets + recents roundtrip, frozen-default save, selective deletes, cap 8, updater config, corrupted blobs ⇒ defaults, seed isolation, ui-pref merge | 10 |
 | 🔑 `tc_license.rb` | Format + email matching (case-insensitive), tampered signature, HWID payload & store binding, expiry messages, expiring-today, **HTML-generator signature parity** | 13 |
-| 🔄 `tc_updater.rb` | Semver compare, largest-.rbz-asset rule, friendly no-release/no-asset errors, JSON-safe snapshots, repo sanitization, fail-fast empty repo | 5 |
+| 🔄 `tc_updater.rb` | Semver compare, largest-.rbz-asset rule, friendly no-release/no-asset errors, JSON-safe snapshots, slash-safe URLs, redirect downloads, repo sanitization, re-entrant start, malformed-repo fail-fast, install API/arity fallback | 11 |
 
 > 💪 **Why it matters:** these are the exact rules the UI depends on — and because the
 > core is dependency-free, all of it runs in seconds without opening SketchUp.

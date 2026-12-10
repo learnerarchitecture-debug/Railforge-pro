@@ -27,7 +27,7 @@
 
   <!-- title -->
   <text x="210" y="148" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="58" font-weight="800" fill="#eef1f6">RailForge <tspan fill="url(#acc)">Pro</tspan></text>
-  <text x="212" y="188" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" fill="#9aa4b2">Architectural Railing Generator for SketchUp · v2.0.0</text>
+  <text x="212" y="188" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-size="22" fill="#9aa4b2">Architectural Railing Generator for SketchUp · v2.0.1</text>
   <rect x="212" y="204" width="130" height="5" rx="2.5" fill="url(#acc)"/>
 
   <!-- feature chips -->

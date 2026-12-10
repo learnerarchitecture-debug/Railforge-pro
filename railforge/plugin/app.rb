@@ -17,7 +17,7 @@ require_relative '../core/vault'
 require_relative '../core/memstore'
 require_relative '../core/license'
 require_relative 'hardware'
-require_relative 'updater'
+require_relative 'updater' unless defined?(RailForge::WAREHOUSE) && RailForge::WAREHOUSE
 
 module RailForge
   module Plugin
@@ -50,7 +50,7 @@ module RailForge
 
       def initialize
         @dialog = nil
-        @updater = RailForge::Plugin::Updater.new
+        @updater = defined?(RailForge::Plugin::Updater) ? RailForge::Plugin::Updater.new : nil
         dir =
           begin
             Sketchup.temp_dir
@@ -77,7 +77,7 @@ module RailForge
             height: 780,
             style: UI::HtmlDialog::STYLE_DIALOG
           )
-          @dialog.set_file(File.join(RailForge::PLUGIN_ROOT, 'ui', 'index.html'))
+          @dialog.set_file(File.join(RailForge::PLUGIN_ROOT, 'railforge', 'ui', 'index.html'))
           attach_callbacks
         end
         @dialog.show
@@ -108,12 +108,18 @@ module RailForge
         @dialog.add_action_callback('on_activation_offline_fallback') { |_, email, key| on_activation_offline(email, key) }
         @dialog.add_action_callback('deactivate_license') { |_| deactivate_license }
 
-        # updater
-        @dialog.add_action_callback('save_updater_config') { |_, repo, auto| on_save_updater_config(repo, auto) }
-        @dialog.add_action_callback('updater_start') { |_, repo, auto_dl| on_updater_start(repo, auto_dl) }
-        @dialog.add_action_callback('updater_install') { |_| updater_install }
-        @dialog.add_action_callback('updater_poll') { |_| @updater.snapshot }
-        @dialog.add_action_callback('open_release_page') { |_, url| open_release_page(url) }
+        # updater (omitted from the Extension Warehouse build)
+        if @updater
+          @dialog.add_action_callback('save_updater_config') { |_, repo, auto| on_save_updater_config(repo, auto) }
+          @dialog.add_action_callback('updater_start') { |_, repo, auto_dl| on_updater_start(repo, auto_dl) }
+          @dialog.add_action_callback('updater_install') { |_| updater_install }
+          @dialog.add_action_callback('updater_poll') do |_|
+            snap = @updater.snapshot
+            push_js('setUpdaterState', snap)
+            snap
+          end
+          @dialog.add_action_callback('open_release_page') { |_, url| open_release_page(url) }
+        end
 
         @dialog.add_action_callback('open_log') { |_| open_log }
       end
@@ -139,6 +145,7 @@ module RailForge
         migrate_legacy_license
 
         push_js('setVersion', { 'name' => RailForge::NAME, 'version' => RailForge::VERSION })
+        push_js('setEdition', { 'warehouse' => RailForge::WAREHOUSE })
         push_js('setHardwareId', RailForge::Plugin::Hardware.id)
 
         api_url = Sketchup.read_default(REG_NS, 'activation_url', DEFAULT_API_URL)
@@ -151,19 +158,15 @@ module RailForge
         send_license_status
       end
 
-      # Resolves what "auto" means on this model.
+      # Resolves what "auto" means on this model. LengthFormat is the
+      # display format; LengthUnit is only trustworthy in Decimal format.
       def resolve_model_unit
         unit_sym = 'mm'
         begin
           opts = Sketchup.active_model.options['UnitsOptions']
-          fmt = opts['LengthFormat']
-          unit_sym = case fmt
-                     when 0 then 'in'
-                     when 1 then 'ft'
-                     when 2 then 'mm'
-                     when 4 then 'm'
-                     else 'mm'
-                     end
+          format = opts['LengthFormat']
+          length_unit = opts['LengthUnit']
+          unit_sym = RailForge::Core::Units.model_unit(format, length_unit)
         rescue StandardError
           unit_sym = 'mm'
         end
@@ -221,7 +224,15 @@ module RailForge
         pairs.compact
       end
 
+      # SketchUp's HtmlDialog callbacks do not return values to JavaScript,
+      # so every result the UI needs is also pushed as an event.
       def on_detect_selection
+        result = detect_selection_data
+        push_js('setPathStats', result)
+        result
+      end
+
+      def detect_selection_data
         model = Sketchup.active_model
         pairs = collect_edge_pairs(model.selection)
         if pairs.empty?
@@ -377,11 +388,17 @@ module RailForge
       # ---- memory / presets ------------------------------------------------
 
       def on_save_preset(name, data_json)
-        data = JSON.parse(data_json.to_s) rescue nil
+        data = if data_json.is_a?(Hash)
+                 data_json
+               else
+                 JSON.parse(data_json.to_s) rescue nil
+               end
         data = { 'note' => name.to_s } if data.nil?
         ok, msg = @mem.save_preset!(name.to_s, data)
+        result = { 'ok' => ok, 'message' => ok ? "Preset \"#{name}\" saved." : (msg || 'Save failed.') }
         push_js('setMemoryState', memory_state_payload)
-        { 'ok' => ok, 'message' => msg || 'Preset saved.' }
+        push_js('onPresetSaved', result)
+        result
       end
 
       def on_delete_preset(name)
@@ -417,6 +434,8 @@ module RailForge
       # ---- updater -------------------------------------------------------
 
       def on_save_updater_config(repo, auto)
+        return @mem.updater_config unless @updater
+
         current = @mem.updater_config['repo'].to_s
         repo = sanitize_repo_input(repo)
         repo = current if repo.empty? # repo is private/config-free for users
@@ -430,7 +449,11 @@ module RailForge
       end
 
       def on_updater_start(repo, auto_dl)
+        return nil unless @updater
+
         repo = sanitize_repo_input(repo)
+        repo = @mem.updater_config['repo'].to_s if repo.empty?
+        repo = RailForge::Plugin::Updater::DEFAULT_REPO if repo.empty?
         @mem.set_updater_config!('repo' => repo)
         conf = @mem.updater_config
         push_js('setUpdaterConfig', conf)
@@ -446,8 +469,13 @@ module RailForge
       end
 
       def updater_install
+        unless @updater
+          return { ok: false, error: 'Updates are managed by the Extension Warehouse.' }
+        end
+
         result = @updater.install_now # main thread by construction
         push_js('setUpdaterState', @updater.snapshot)
+        push_js('onInstallResult', result)
         result
       end
 
@@ -479,14 +507,42 @@ module RailForge
       # GENERATION ENGINE
       # =====================================================================
 
-      # Rails/panels/frames are wide horizontally and get exploded +
-      # warped; posts/pickets/balusters stay rigid.
-      def is_rail_group?(inst)
+      # Rails/panels/frames are wide along the run and get exploded +
+      # warped; posts/pickets/balusters stay rigid. The extents are
+      # measured after the instance transform, so a component authored
+      # sideways is classified correctly too.
+      def instance_run_extents(inst)
         defn = get_definition(inst)
-        return false if defn.nil?
+        return nil if defn.nil?
 
-        bbox = defn.bounds
-        [bbox.width.to_f, bbox.height.to_f].max > 8.0
+        bb = defn.bounds rescue nil
+        return nil if bb.nil?
+
+        tr = inst.transformation rescue nil
+        return nil if tr.nil?
+
+        xs = []
+        ys = []
+        zs = []
+        [bb.min.x, bb.max.x].each do |x|
+          [bb.min.y, bb.max.y].each do |y|
+            [bb.min.z, bb.max.z].each do |z|
+              p = Geom::Point3d.new(x, y, z).transform(tr)
+              xs.push(p.x)
+              ys.push(p.y)
+              zs.push(p.z)
+            end
+          end
+        end
+        { x: xs.max - xs.min, y: ys.max - ys.min, z: zs.max - zs.min }
+      end
+
+      def is_rail_group?(inst)
+        e = instance_run_extents(inst)
+        return false if e.nil?
+
+        # Long along the run direction, and not a tall vertical assembly.
+        e[:x] > 8.0 && e[:x] >= e[:z] * 0.5
       end
 
       def get_definition(entity)
@@ -500,6 +556,12 @@ module RailForge
       end
 
       def generate(data)
+        result = generate_impl(data)
+        push_js('onGenerated', result)
+        result
+      end
+
+      def generate_impl(data)
         data = {} unless data.is_a?(Hash)
         log_line('===== Generate requested =====')
         log_line(data.to_json)
@@ -508,13 +570,13 @@ module RailForge
         lic = @mem.license || {}
         local_hwid = RailForge::Plugin::Hardware.id
         if (lic['key'] || '').to_s.empty?
-          UI.messagebox('RailForge: License not activated. Open the plugin and activate first.')
-          return { 'ok' => false, 'error' => 'License required.' }
+          log_line('License not activated.')
+          return { 'ok' => false, 'error' => 'License not activated. Open RailForge and activate first.' }
         end
         chk = RailForge::Core::Licenses.validate(lic['key'].to_s, lic['email'].to_s,
                                                  local_hwid: local_hwid, stored_hwid: lic['hwid'].to_s)
         unless chk[:valid]
-          UI.messagebox("RailForge: License validation failed — #{chk[:message]}")
+          log_line("License validation failed: #{chk[:message]}")
           send_license_status
           return { 'ok' => false, 'error' => chk[:message] }
         end
@@ -522,14 +584,14 @@ module RailForge
         model = Sketchup.active_model
         pairs = collect_edge_pairs(model.selection)
         if pairs.empty?
-          UI.messagebox('RailForge: Select a continuous path (connected edges) first.')
-          return { 'ok' => false, 'error' => 'No selection.' }
+          log_line('No connected path selected.')
+          return { 'ok' => false, 'error' => 'Select a continuous path (connected edges) first.' }
         end
 
         comp_path = data['compPath'].to_s
         if comp_path.empty? || !File.exist?(comp_path)
-          UI.messagebox('RailForge: Pick a valid .skp railing component first.')
-          return { 'ok' => false, 'error' => 'Bad component path.' }
+          log_line("Invalid component path: #{comp_path}")
+          return { 'ok' => false, 'error' => 'Pick a valid .skp railing component first.' }
         end
 
         # ---- settings -------------------------------------------------------
@@ -554,14 +616,14 @@ module RailForge
 
         target_height = 1.0 if target_height < 0.01
 
-        model.start_operation('RailForge Generate', true, false, true)
+        model.start_operation('RailForge Generate', true)
         progress(8, 'Loading component...') if @dialog
         begin
           railing_def = load_definition(model, comp_path)
           if railing_def.nil?
-            UI.messagebox('RailForge: Could not load the component asset file.')
+            log_line('Component load failed.')
             model.abort_operation
-            return { 'ok' => false, 'error' => 'Component load failed.' }
+            return { 'ok' => false, 'error' => 'Could not load the component asset file.' }
           end
 
           bbox = railing_def.bounds
@@ -586,9 +648,9 @@ module RailForge
           progress(18, 'Planning paths...') if @dialog
           paths = RailForge::Core::Planner.chain_paths(pairs)
           if paths.empty?
-            UI.messagebox('RailForge: No valid paths traced from the selection.')
+            log_line('No valid paths traced from the selection.')
             model.abort_operation
-            return { 'ok' => false, 'error' => 'No paths.' }
+            return { 'ok' => false, 'error' => 'No valid paths traced from the selection.' }
           end
 
           runs = []
@@ -650,22 +712,24 @@ module RailForge
             progress(30, "Modules placed (run #{r_idx + 1}/#{runs_count})") if @dialog
 
             # 2) Explode rails/panels recursively; keep posts/pickets rigid.
+            #    Each descendant is re-classified on its own, never forced:
+            #    force-exploding a module would also destroy the rigid posts
+            #    nested inside it.
             explode_queue = []
             (run_entities.grep(Sketchup::ComponentInstance) + run_entities.grep(Sketchup::Group)).each do |inst|
-              explode_queue.push([inst, false])
+              explode_queue.push(inst)
             end
             until explode_queue.empty?
-              inst, force_explode = explode_queue.shift
+              inst = explode_queue.shift
               next unless inst.valid?
+              next unless is_rail_group?(inst)
 
-              if force_explode || is_rail_group?(inst)
-                children = inst.explode rescue nil
-                next if children.nil?
+              children = inst.explode rescue nil
+              next if children.nil?
 
-                children.each do |child|
-                  if child.is_a?(Sketchup::ComponentInstance) || child.is_a?(Sketchup::Group)
-                    explode_queue.push([child, true])
-                  end
+              children.each do |child|
+                if child.is_a?(Sketchup::ComponentInstance) || child.is_a?(Sketchup::Group)
+                  explode_queue.push(child)
                 end
               end
             end
@@ -703,7 +767,6 @@ module RailForge
         rescue StandardError => e
           model.abort_operation
           log_line("ERROR: #{e.class}: #{e.message}\n#{(e.backtrace || [])[0, 8].join("\n")}")
-          UI.messagebox("RailForge generation error: #{e.message}")
           { 'ok' => false, 'error' => e.message }
         end
       end
@@ -758,28 +821,54 @@ module RailForge
         ) rescue nil
         if face
           run_entities.intersect_with(true, Geom::Transformation.new, run_entities,
-                                      Geom::Transformation.new, false, cut_group)
+                                      Geom::Transformation.new, false, cut_group.entities.to_a)
           cut_group.erase!
         else
           cut_group.erase! if cut_group.valid?
         end
 
-        to_delete = []
-        run_entities.each do |ent|
-          next unless ent.valid?
-          if ent.is_a?(Sketchup::Edge)
-            to_delete.push(ent) if ent.start.position.x > length + 0.01 && ent.end.position.x > length + 0.01
-          elsif ent.is_a?(Sketchup::Face)
-            beyond = ent.vertices.all? { |v| v.position.x > length + 0.01 }
-            to_delete.push(ent) if beyond
-          elsif ent.is_a?(Sketchup::Group) || ent.is_a?(Sketchup::ComponentInstance)
-            to_delete.push(ent) if ent.transformation.origin.x > length + 0.01
-          end
-        end
-        to_delete.select!(&:valid?)
-        run_entities.erase_entities(to_delete) unless to_delete.empty?
+        trim_entities_beyond(run_entities, length.to_f, 0.01)
       rescue StandardError => e
         log_line("Trim slice warning: #{e.message}")
+      end
+
+      # Removes every face/edge that lies at or past the vertical cut plane.
+      # Faces exactly ON the plane are the new end caps and are kept; faces
+      # with any vertex before the plane are kept (intersect_with split
+      # them). Recurses into groups so nested rail geometry is trimmed too,
+      # while rigid posts are removed only when fully beyond the cut.
+      def trim_entities_beyond(entities, length, tol)
+        doomed = []
+        entities.each do |ent|
+          next unless ent.valid?
+
+          case ent
+          when Sketchup::Edge
+            xa = ent.start.position.x
+            xb = ent.end.position.x
+            on_plane = (xa - length).abs <= tol && (xb - length).abs <= tol
+            doomed.push(ent) if !on_plane && xa >= length - tol && xb >= length - tol
+          when Sketchup::Face
+            xs = ent.vertices.map { |v| v.position.x }
+            next if xs.empty?
+
+            on_plane = xs.all? { |x| (x - length).abs <= tol }
+            doomed.push(ent) if !on_plane && xs.all? { |x| x >= length - tol }
+          when Sketchup::Group
+            bb = ent.bounds
+            if bb.min.x > length + tol
+              doomed.push(ent)
+            elsif bb.max.x >= length - tol
+              trim_entities_beyond(ent.entities, length, tol)
+            end
+          when Sketchup::ComponentInstance
+            bb = ent.bounds
+            doomed.push(ent) if bb.min.x > length + tol
+          end
+        end
+        entities.erase_entities(doomed) unless doomed.empty?
+      rescue StandardError => e
+        log_line("Trim cleanup warning: #{e.message}")
       end
 
       # Intersect vertical slice planes into geometry so bending is smooth.
@@ -799,7 +888,7 @@ module RailForge
         end
         if cut_group.entities.grep(Sketchup::Face).length.positive?
           run_entities.intersect_with(true, Geom::Transformation.new, run_entities,
-                                      Geom::Transformation.new, false, cut_group)
+                                      Geom::Transformation.new, false, cut_group.entities.to_a)
         end
         cut_group.erase!
       rescue StandardError => e
@@ -1098,16 +1187,18 @@ module RailForge
       cmd_prepare.status_bar_text = 'Group posts, leave rails loose, align origin'
       cmd_prepare.menu_text = 'Prepare Railing Component'
 
-      icon_root = File.join(RailForge::PLUGIN_ROOT, 'assets')
+      icon_root = File.join(RailForge::PLUGIN_ROOT, 'railforge', 'assets')
       set_icons(cmd_open, icon_root, 'railforge_open')
       set_icons(cmd_prepare, icon_root, 'railforge_prepare')
 
       menu = UI.menu('Plugins').add_submenu(RailForge::NAME)
       menu.add_item(cmd_open)
       menu.add_item(cmd_prepare)
-      menu.add_item('Check for Updates') do
-        app.show_dialog
-        app.push_js('openUpdates')
+      unless RailForge::WAREHOUSE
+        menu.add_item('Check for Updates') do
+          app.show_dialog
+          app.push_js('openUpdates')
+        end
       end
 
       toolbar = UI::Toolbar.new(RailForge::NAME)

@@ -4,7 +4,7 @@
 # Flow (detect -> download -> install):
 #   check    : GET api.github.com/repos/<owner>/<repo>/releases/latest
 #   download : streams the release's .rbz asset to SketchUp's temp dir
-#   install  : Sketchup.install_from_file(path) on the MAIN thread
+#   install  : Sketchup.install_from_archive(path) on the MAIN thread
 #
 # Network work runs on a background worker thread; SketchUp API calls are
 # only made from the main thread (the UI polls a state snapshot and
@@ -72,13 +72,23 @@ module RailForge
       # be triggered from the main thread via install_now.
       # +temp_dir+ must be precomputed by the caller (main thread).
       def start_check_and_download(repo, temp_dir, download_now: true)
+        busy = false
         @mutex.synchronize do
-          if worker_busy?
-            return snapshot
+          busy = worker_busy?
+          unless busy
+            # A new check invalidates any previously downloaded package so the
+            # Install button can never install a stale release.
+            @latest = nil
+            @downloaded_path = nil
+            @bytes_received = 0
+            @bytes_total = 0
+            set_locked(status: :checking, repo: repo, message: 'Checking GitHub...', pct: nil)
           end
-
-          set(status: :checking, repo: repo, message: 'Checking GitHub...', pct: nil)
         end
+        # Never call snapshot while holding the mutex: it locks again and
+        # Ruby raises ThreadError on recursive locking.
+        return snapshot if busy
+
         @thread = Thread.new do
           begin
             snap = check_now(repo)
@@ -99,8 +109,9 @@ module RailForge
       def download_to(info, temp_dir)
         return snapshot unless info.is_a?(Hash) && info[:asset_url]
 
-        filename = info[:asset_name].to_s.empty? ? 'railforge-release.rbz' : info[:asset_name]
-        dest = File.join(temp_dir.to_s, filename)
+        filename = info[:asset_name].to_s.empty? ? 'railforge-release.rbz' : File.basename(info[:asset_name].to_s)
+        safe_version = info[:version].to_s.gsub(/[^0-9A-Za-z._-]/, '_')
+        dest = File.join(temp_dir.to_s, "railforge_update_#{safe_version}_#{filename}")
 
         with_state(:downloading) do
           count = http_download(info[:asset_url], dest) do |received, total|
@@ -115,6 +126,12 @@ module RailForge
         end
         snapshot
       rescue StandardError => e
+        # Never leave a truncated .rbz behind that a user could try to install.
+        begin
+          File.delete(dest) if dest && File.exist?(dest)
+        rescue StandardError
+          nil
+        end
         fail_state("Download failed: #{e.message}")
       end
 
@@ -125,23 +142,38 @@ module RailForge
           return { ok: false, error: 'No downloaded update file found. Check for updates first.' }
         end
 
-        unless defined?(Sketchup) && Sketchup.respond_to?(:install_from_file)
+        unless defined?(Sketchup) && Sketchup.respond_to?(:install_from_archive)
           return { ok: false, install_path: path,
                    error: 'This SketchUp build cannot auto-install. Install the downloaded .rbz manually via Extension Manager.' }
         end
 
         begin
-          ok = Sketchup.install_from_file(path)
+          ok = install_archive(path)
           result = { ok: ok.to_s == 'true', install_path: path }
           @mutex.synchronize do
             @status = ok ? :installed : :idle
             @message = ok ? 'Installed. SketchUp may ask you to restart to finish the update.' : 'Install was cancelled.'
           end
           result
+        rescue Interrupt
+          @mutex.synchronize do
+            @status = :idle
+            @message = 'Install cancelled.'
+          end
+          { ok: false, cancelled: true, install_path: path }
         rescue StandardError => e
           fail_state("Install failed: #{e.message}")
           { ok: false, error: e.message, install_path: path }
         end
+      end
+
+      # SketchUp 2019+ exposes install_from_archive. The second argument
+      # (suppress the untrusted-source warning for our own signed update)
+      # was added later, so fall back to the one-argument form on old builds.
+      def install_archive(path)
+        Sketchup.install_from_archive(path, false)
+      rescue ArgumentError
+        Sketchup.install_from_archive(path)
       end
 
       # Snapshot for UI polling (plain JSON-safe Hash).
@@ -183,12 +215,17 @@ module RailForge
 
       def set(status: nil, message: nil, pct: nil, latest: nil, repo: nil)
         @mutex.synchronize do
-          @status = status if status
-          @message = message if message
-          @pct = pct if !pct.nil?
-          @latest = latest if latest
-          @repo = repo if repo
+          set_locked(status: status, message: message, pct: pct, latest: latest, repo: repo)
         end
+      end
+
+      # Caller must already hold @mutex.
+      def set_locked(status: nil, message: nil, pct: nil, latest: nil, repo: nil)
+        @status = status if status
+        @message = message if message
+        @pct = pct if !pct.nil?
+        @latest = latest if latest
+        @repo = repo if repo
       end
 
       def report_progress(received, total)
@@ -209,10 +246,19 @@ module RailForge
       end
 
       def latest_url(repo)
-        format(GITHUB_API_LATEST, URI.encode_www_form_component(repo))
+        # Keep the owner/repo separator literal: GitHub's API path is
+        # /repos/<owner>/<repo>, not /repos/<owner>%2F<repo>.
+        owner, name = repo.to_s.split('/', 2)
+        safe = [owner, name].map { |seg| URI.encode_www_form_component(seg.to_s) }.join('/')
+        format(GITHUB_API_LATEST, safe)
       end
 
-      def sanitize_repo(repo)        repo.strip.sub(%r{\Ahttps?://github\.com/}i, '').sub(/\.git\z/i, '').strip
+      def sanitize_repo(repo)
+        repo.to_s.strip
+            .sub(%r{\Ahttps?://github\.com/}i, '')
+            .sub(/\.git\z/i, '')
+            .sub(%r{/+\z}, '')
+            .strip
       end
 
       def user_agent
@@ -254,19 +300,34 @@ module RailForge
       end
 
       # Streaming download with progress callback (received, total)->bytes.
-      def http_download(url, dest_path)
+      # GitHub release assets redirect to a signed CDN URL, so redirects
+      # must be followed here as well (http_fetch already does it for JSON).
+      def http_download(url, dest_path, hops_left = 5)
+        raise Error, 'Too many redirects.' if hops_left <= 0
+
         uri = URI(url)
         http = Net::HTTP.new(uri.host, uri.port)
         http.use_ssl = uri.scheme == 'https'
         http.open_timeout = 15
         http.read_timeout = 300
         received = 0
+        redirect_to = nil
 
         http.start do
           req = Net::HTTP::Get.new(uri.request_uri)
           req['User-Agent'] = user_agent
           http.request(req) do |resp|
-            raise Error, "Download returned HTTP #{resp.code}." unless resp.code.to_i >= 200 && resp.code.to_i < 300
+            code = resp.code.to_i
+            if code >= 300 && code < 400 && resp['location']
+              target = URI.join(uri, resp['location'])
+              unless %w[http https].include?(target.scheme)
+                raise Error, "Download redirected to unsupported URL: #{target.scheme}"
+              end
+              redirect_to = target.to_s
+              next
+            end
+
+            raise Error, "Download returned HTTP #{resp.code}." unless code >= 200 && code < 300
 
             total = resp.content_length.to_i
             FileUtils.mkdir_p(File.dirname(dest_path))
@@ -279,6 +340,9 @@ module RailForge
             end
           end
         end
+
+        return http_download(redirect_to, dest_path, hops_left - 1) if redirect_to
+
         received
       end
 

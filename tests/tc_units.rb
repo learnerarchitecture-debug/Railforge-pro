@@ -32,7 +32,9 @@ end
 TestKit.test('bare number depends on dropdown unit') do
   TestKit.assert_in_delta(36.0, U.parse_to_inches('36', 'in'), 1.0e-9)
   TestKit.assert_in_delta(36.0 / 25.4, U.parse_to_inches('36', 'mm'), 1.0e-9)
-  TestKit.assert_in_delta(36.0 * 12.0, U.parse_to_inches('36', 'ftin'), 1.0e-9)
+  # ft-in means notation; a bare value is inches, matching SketchUp input.
+  TestKit.assert_in_delta(36.0, U.parse_to_inches('36', 'ftin'), 1.0e-9)
+  TestKit.assert_in_delta(432.0, U.parse_to_inches('36', 'ft'), 1.0e-9)
 end
 
 TestKit.test('explicit suffix overrides dropdown') do
@@ -72,6 +74,18 @@ TestKit.test('decimal unit display') do
   TestKit.assert_equal('0.229 m', U.format_inches(9.0, 'm'))
   TestKit.assert_equal('0.75 ft', U.format_inches(9.0, 'ft'))
   TestKit.assert_equal('9.0 in', U.format_inches(9.0, 'in'))
+end
+
+TestKit.test('model auto-unit follows LengthFormat + LengthUnit') do
+  TestKit.assert_equal('in', U.model_unit(0, 0))
+  TestKit.assert_equal('ft', U.model_unit(0, 1))
+  TestKit.assert_equal('mm', U.model_unit(0, 2))
+  TestKit.assert_equal('cm', U.model_unit(0, 3))
+  TestKit.assert_equal('m', U.model_unit(0, 4))
+  TestKit.assert_equal('ftin', U.model_unit(1, 0))
+  TestKit.assert_equal('ft', U.model_unit(2, 0))
+  TestKit.assert_equal('in', U.model_unit(3, 0))
+  TestKit.assert_equal('mm', U.model_unit(99, 99))
 end
 
 TestKit.test('format/parse roundtrip stays within 1/16 in') do

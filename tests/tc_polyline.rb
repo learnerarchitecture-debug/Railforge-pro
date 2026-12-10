@@ -45,6 +45,16 @@ TestKit.test('sampling interpolation across segments') do
   TestKit.assert_equal([4.0, 0.5, 0.0], pt2)
 end
 
+TestKit.test('sampling is correct when distances arrive out of order') do
+  pl = PL.new([[0, 0, 0], [10, 0, 0], [20, 0, 0]])
+  far, _ = pl.sample_at(15.0)
+  TestKit.assert_equal([15.0, 0.0, 0.0], far)
+  near, _ = pl.sample_at(5.0) # must not reuse the segment-2 cursor
+  TestKit.assert_equal([5.0, 0.0, 0.0], near)
+  mid, _ = pl.sample_at(10.0)
+  TestKit.assert_equal([10.0, 0.0, 0.0], mid)
+end
+
 TestKit.test('duplicate consecutive points collapse') do
   pl = PL.new([[0, 0, 0], [0, 0, 0], [10, 0, 0]])
   TestKit.assert_in_delta(10.0, pl.length, 1.0e-9)

@@ -68,6 +68,13 @@ TestKit.test('preset validation') do
   TestKit.assert_equal(false, ok)
 end
 
+TestKit.test('saving a preset on a fresh store works (no frozen defaults)') do
+  m = new_mem(HashStorage.new)
+  ok, = m.save_preset!('First', { 'unit' => 'mm' })
+  TestKit.assert_equal(true, ok)
+  TestKit.assert_equal({ 'unit' => 'mm' }, m.presets['First'])
+end
+
 TestKit.test('preset delete only removes the named one') do
   m = new_mem(HashStorage.new)
   m.save_preset!('A', { 'a' => 1 })

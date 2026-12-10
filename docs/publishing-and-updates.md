@@ -38,15 +38,18 @@ The release's webpage doubles as the **“View release notes”** button target 
 - [ ] 1️⃣ `railforge.rb` → `VERSION = '2.0.1'` (the semver the updater compares)
 - [ ] 2️⃣ `CHANGELOG.md` → add the `[2.0.1]` section
 - [ ] 3️⃣ UI chips auto-follow — dialog versions are pushed from `RailForge::VERSION` at runtime
-- [ ] 4️⃣ `ruby tests\run_tests.rb` → **72/72**, plus syntax checks (see [testing.md](testing.md))
-- [ ] 5️⃣ Build:
+- [ ] 4️⃣ `ruby tests\run_tests.rb` → **80/80**, plus syntax checks (see [testing.md](testing.md))
+- [ ] 5️⃣ Build both artifacts:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\build_rbz.ps1
-# → dist/railforge.rbz
+# → dist/railforge.rbz            (direct/GitHub, self-updater included)
+
+powershell -ExecutionPolicy Bypass -File tools\build_rbz.ps1 -Warehouse
+# → dist/railforge-warehouse.rbz  (EW submission, updater omitted)
 ```
 
-- [ ] 6️⃣ Smoke-test the built rbz on a clean machine (generation once, license persists)
+- [ ] 6️⃣ Smoke-test both rbz files on a clean machine (generation once, license persists)
 
 ---
 
@@ -84,7 +87,7 @@ sequenceDiagram
     UI->>App: Download
     App-->>UI: ⏳ progress… → 📦 ready
     UI->>App: Install (main thread)
-    App->>SK: install_from_file(.rbz)
+    App->>SK: install_from_archive(.rbz)
     SK-->>UI: 🎉 restart if needed
 ```
 
@@ -92,7 +95,7 @@ sequenceDiagram
 |:--|:--|
 | No network | clear error text in the Account card, nothing breaks |
 | No `.rbz` on the release | precise “no installer attached to the latest release” message |
-| Same version | friendly “You are up to date (v2.0.0)” |
+| Same version | friendly “You are up to date (v2.0.1)” |
 
 Nothing installs without the user pressing **Install** — even with auto-download on.
 

@@ -5,14 +5,17 @@
 .DESCRIPTION
   Zips the plugin with FORWARD-SLASH zip entry names (required by SketchUp's
   installer; PowerShell's Compress-Archive writes backslashes and breaks it).
-  Included: railforge.rb (loader), railforge/ (engine), ui/ (dialog), assets/
-  (toolbar icons). Excluded: tests, tools, docs, dist itself.
+  The archive has exactly two top-level items, as Extension Warehouse requires:
+  railforge.rb (registrar) and railforge/ (engine, UI, assets).
+  Excluded: tests, tools, docs, dist itself.
 
 .USAGE
   powershell -ExecutionPolicy Bypass -File tools\build_rbz.ps1
+  powershell -ExecutionPolicy Bypass -File tools\build_rbz.ps1 -Warehouse
 #>
 param(
-    [string]$OutPath = ''
+    [string]$OutPath = '',
+    [switch]$Warehouse
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,7 +23,9 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $root = (Resolve-Path "$PSScriptRoot\..").Path
-if (-not $OutPath) { $OutPath = Join-Path $root 'dist\railforge.rbz' }
+if (-not $OutPath) {
+    $OutPath = Join-Path $root $(if ($Warehouse) { 'dist\railforge-warehouse.rbz' } else { 'dist\railforge.rbz' })
+}
 $distDir = Split-Path -Parent $OutPath
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 if (Test-Path $OutPath) { Remove-Item $OutPath -Force }
@@ -32,26 +37,38 @@ $loader = Join-Path $root 'railforge.rb'
 if (-not (Test-Path $loader)) { throw "Missing loader: $loader" }
 $entries.Add('railforge.rb')
 
-foreach ($dirName in @('railforge', 'ui', 'assets')) {
+foreach ($dirName in @('railforge')) {
     $dir = Join-Path $root $dirName
     if (-not (Test-Path $dir)) { throw "Missing folder: $dir" }
     Get-ChildItem -Path $dir -Recurse -File | ForEach-Object {
+        if ($Warehouse -and $_.FullName -eq (Join-Path $root 'railforge\plugin\updater.rb')) { return }
         $entries.Add($_.FullName.Substring($root.Length + 1).Replace('\', '/'))
     }
 }
+$editionRel = 'railforge/edition'
+$entries.Add($editionRel)
 
 # ---- sanity: fixtures that the plugin needs at runtime -------------------------------
 $required = @(
+    'railforge.rb', 'railforge/main.rb', 'railforge/edition',
     'railforge/core/common.rb', 'railforge/core/polyline.rb', 'railforge/core/planner.rb',
     'railforge/core/units.rb', 'railforge/core/vault.rb', 'railforge/core/memstore.rb',
     'railforge/core/license.rb', 'railforge/plugin/hardware.rb', 'railforge/plugin/updater.rb',
-    'railforge/plugin/app.rb', 'ui/index.html', 'ui/app.js', 'ui/style.css',
-    'assets/railforge_open_16.png', 'assets/railforge_open_24.png',
-    'assets/railforge_prepare_16.png', 'assets/railforge_prepare_24.png'
+    'railforge/plugin/app.rb', 'railforge/ui/index.html', 'railforge/ui/app.js', 'railforge/ui/style.css',
+    'railforge/assets/railforge_open_16.png', 'railforge/assets/railforge_open_24.png',
+    'railforge/assets/railforge_prepare_16.png', 'railforge/assets/railforge_prepare_24.png'
 )
+if ($Warehouse) {
+    $required = @($required | Where-Object { $_ -ne 'railforge/plugin/updater.rb' })
+}
 $have = @{}; $entries | ForEach-Object { $have[$_.ToLower()] = $true }
 $required | ForEach-Object {
     if (-not $have.ContainsKey($_.ToLower())) { throw "RBZ would be incomplete: missing $_" }
+}
+if ($Warehouse -and $have.ContainsKey('railforge/plugin/updater.rb')) { throw 'Warehouse build must not contain updater.rb' }
+$top = @($entries | ForEach-Object { ($_ -split '/')[0] } | Sort-Object -Unique)
+if ($top.Count -ne 2 -or $top[0] -ne 'railforge' -or $top[1] -ne 'railforge.rb') {
+    throw "Extension Warehouse requires exactly railforge.rb + railforge/: found $($top -join ', ')"
 }
 
 # ---- write the archive ----------------------------------------------------------------
@@ -60,8 +77,13 @@ try {
     $zip = New-Object System.IO.Compression.ZipArchive($fs, [System.IO.Compression.ZipArchiveMode]::Create)
     try {
         foreach ($rel in $entries) {
-            $abs = Join-Path $root $rel
-            $bytes = [System.IO.File]::ReadAllBytes($abs)
+            if ($rel -eq $editionRel) {
+                $text = if ($Warehouse) { "warehouse`n" } else { "direct`n" }
+                $bytes = [System.Text.Encoding]::UTF8.GetBytes($text)
+            } else {
+                $abs = Join-Path $root $rel
+                $bytes = [System.IO.File]::ReadAllBytes($abs)
+            }
             $entry = $zip.CreateEntry($rel, [System.IO.Compression.CompressionLevel]::Optimal)
             $stream = $entry.Open()
             $stream.Write($bytes, 0, $bytes.Length)

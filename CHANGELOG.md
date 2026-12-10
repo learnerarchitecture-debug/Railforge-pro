@@ -5,9 +5,55 @@
 All notable changes to **RailForge Pro** are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/) (MAJOR.MINOR.PATCH).
 
-<img src="docs/img/badge-version.svg" alt="v2.0.0" width="112">
+<img src="docs/img/badge-version.svg" alt="v2.0.1" width="112">
 
 </div>
+
+---
+
+## [2.0.1] — 2026-12-10
+
+Stability and compatibility release: real-SketchUp 2024 fixes, a proper extension
+registrar, and a fully event-driven UI.
+
+### Added
+- **Extension registrar** (`railforge.rb` + `railforge/main.rb`): RailForge now
+  appears in SketchUp's Extension Manager and loads through `SketchupExtension`.
+- **Closed-loop welding**: the last/first run of a closed path now gets the same
+  mitered corner as every other joint.
+- **Push-based UI events**: path stats, generation results, preset saves, license
+  and updater state are pushed to JavaScript instead of relying on callback returns.
+- **Updater re-entrancy guard**: starting a check while one is already running is safe.
+- **Dual build targets**: `tools/build_rbz.ps1` produces the direct/GitHub installer
+  with the self-updater; `-Warehouse` produces an EW-compliant package with the
+  updater omitted (EW forbids third-party self-updaters).
+
+### Fixed
+- Recursive explode now reclassifies every descendant, so posts and pickets nested
+  inside a railing module stay rigid instead of being warped.
+- Rail-group detection uses transformed run-axis extents, so sideways-authored and
+  rotated components classify correctly.
+- Trim mode cuts the overhanging tail recursively (including nested rail geometry)
+  and keeps the cut-plane end caps, so railings stop exactly at the path end.
+- `intersect_with` now receives the cut group's entity list (SketchUp 2024 API).
+- Polyline sampling uses binary search for non-monotonic distances; bends no longer
+  stretch or stutter.
+- Saving a preset on a fresh store no longer mutates frozen default hashes.
+- Preset JSON payloads and `auto` unit values are validated end-to-end.
+- Model units resolve correctly from SketchUp's `LengthFormat`/`LengthUnit` quirk.
+- Updater: slash-safe `latest_url`, redirect-following downloads, partial-file
+  cleanup, versioned temp files, stale-state reset, default-repo fallback, repo
+  sanitization, and a lock-free re-entrant start.
+- Auto-install now uses `Sketchup.install_from_archive` (with a one-argument
+  fallback for older builds) and handles a cancelled install without raising.
+- Package layout now has exactly the two top-level items Extension Warehouse
+  requires: `railforge.rb` + `railforge/` (UI and icons moved inside).
+- `start_operation` calls no longer pass the removed transparent argument.
+
+### Compatibility
+- Every key issued for v2.0.0 — and every legacy Archinsights suite key — keeps
+  validating unchanged: same HMAC secret and payload format.
+- 80 pure-Ruby tests pass.
 
 ---
 
@@ -41,7 +87,7 @@ The original product remains as-is for reference; RailForge Pro is the supported
 - **Memory feature**: last-used settings restore (with a privacy toggle), named
   presets, recent components (capped at 8), remembered UI preferences.
 - **Automatic updates**: silent background release check, progress-tracked download
-  into the SketchUp temp dir, install through `Sketchup.install_from_file` on the
+  into the SketchUp temp dir, install through `Sketchup.install_from_archive` on the
   main thread. Menus: `RailForge Pro → Check for Updates`.
 - **Legacy license migration**: plaintext suite licenses are imported into the vault
   and blanked from the old registry namespace on first run.

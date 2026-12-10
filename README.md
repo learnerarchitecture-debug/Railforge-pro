@@ -7,8 +7,8 @@ Developed by **Ayush Gupta** — Archinsights Studios
 
 <br>
 
-<img src="docs/img/badge-version.svg" alt="version v2.0.0" width="112">&nbsp;
-<img src="docs/img/badge-tests.svg" alt="tests 72 / 72 passing" width="106">&nbsp;
+<img src="docs/img/badge-version.svg" alt="version v2.0.1" width="112">&nbsp;
+<img src="docs/img/badge-tests.svg" alt="tests 80 / 80 passing" width="106">&nbsp;
 <img src="docs/img/badge-units.svg" alt="units 7 modes" width="106">&nbsp;
 <img src="docs/img/badge-encryption.svg" alt="encryption AES-256 + HMAC" width="140">
 
@@ -34,7 +34,7 @@ faster engine, richer UI, every unit system, and encrypted everything.
 | 🔗 | **Welded corners** | Bisector-miter slices re-glue adjoining modules into solid, seamless joints |
 | 🧠 | **Memory** | Restores last settings, named presets, recent components — all encrypted |
 | 🔐 | **Encrypted storage** | AES-256-CBC + HMAC-SHA256 (encrypt-then-MAC) bound to your PC fingerprint |
-| 🔄 | **Auto-updates** | Background release check → download → one-click install |
+| 🔄 | **Auto-updates** | Background release check → download → one-click install (direct/GitHub build; EW handles its own updates) |
 | 🔑 | **Legacy keys work** | Suite v1.x licenses migrate automatically — same signature secret |
 
 ---
@@ -174,7 +174,7 @@ flowchart LR
     B -->|newer| C[⬇️ Stream .rbz asset<br>to temp dir + progress]
     B -->|same| Z[(✅ Up to date)]
     C --> D{👤 Press Install}
-    D --> E[📦 Sketchup.install_from_file]
+    D --> E[📦 Sketchup.install_from_archive]
     E --> F[🎉 Restart if asked]
 ```
 
@@ -196,9 +196,9 @@ railforge/
 │   ├── vault.rb   memstore.rb  license.rb
 ├── railforge/plugin/          # SketchUp glue
 │   ├── app.rb  hardware.rb  updater.rb
-├── ui/                        # index.html · style.css · app.js  (no external requests)
-├── assets/                    # toolbar icons: railforge_open/prepare {16,24}.png + .svg
-├── tests/                     # 72 pure-Ruby tests — runs without SketchUp
+├── railforge/ui/              # index.html · style.css · app.js  (no external requests)
+├── railforge/assets/          # toolbar icons: railforge_open/prepare {16,24}.png + .svg
+├── tests/                     # 80 pure-Ruby tests — runs without SketchUp
 ├── tools/
 │   ├── build_rbz.ps1          # builds dist/railforge.rbz (forward-slash zip entries)
 │   ├── make_icons.mjs         # regenerates toolbar PNGs —   node tools/make_icons.mjs
@@ -212,15 +212,18 @@ railforge/
 <summary><b>Build · Test · Check</b></summary>
 
 ```powershell
-# build the installer  →  dist/railforge.rbz
+# direct/GitHub installer with self-updater  →  dist/railforge.rbz
 powershell -ExecutionPolicy Bypass -File tools\build_rbz.ps1
 
-# run the pure-Ruby engine suite (72 tests)
+# Extension Warehouse installer (updater omitted)  →  dist/railforge-warehouse.rbz
+powershell -ExecutionPolicy Bypass -File tools\build_rbz.ps1 -Warehouse
+
+# run the pure-Ruby engine suite (80 tests)
 ruby tests\run_tests.rb
 
 # static checks
 Get-ChildItem -Recurse -Filter *.rb | ForEach-Object { ruby -c $_.FullName }
-node --check ui\app.js
+node --check railforge\ui\app.js
 ```
 
 </details>
@@ -242,7 +245,7 @@ node --check ui\app.js
 
 <div align="center">
 
-**RailForge Pro** · v2.0.0
+**RailForge Pro** · v2.0.1
 Developed by **Ayush Gupta** · Archinsights Studios
 *Smooth curves. Welded corners. Every unit. Encrypted.*
 

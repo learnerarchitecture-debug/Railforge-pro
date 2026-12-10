@@ -91,8 +91,8 @@ module RailForge
         when 'mm'  then num * IN_PER_MM
         when 'cm'  then num * IN_PER_CM
         when 'm'   then num * IN_PER_M
-        when 'ft', 'ftin' then num * IN_PER_FT
-        else num # inches (default + auto + unknown)
+        when 'ft'  then num * IN_PER_FT
+        else num # inches (default, auto, ftin bare number, unknown)
         end
       end
 
@@ -125,6 +125,29 @@ module RailForge
         return nil unless s.match(/\A-?\d+(?:\.\d+)?\z/)
 
         s.to_f
+      end
+
+      # Maps SketchUp's UnitsOptions values to our unit key.
+      # LengthFormat is the *display format*, not the unit. For anything
+      # other than Decimal, SketchUp's LengthUnit value is unreliable
+      # (API issue #723), so infer the natural unit from the format.
+      #   0 Decimal, 1 Architectural, 2 Engineering, 3 Fractional
+      # LengthUnit: 0 Inches, 1 Feet, 2 Millimeters, 3 Centimeters, 4 Meters
+      def model_unit(format, length_unit)
+        case format.to_i
+        when 0
+          case length_unit.to_i
+          when 1 then 'ft'
+          when 2 then 'mm'
+          when 3 then 'cm'
+          when 4 then 'm'
+          else 'in'
+          end
+        when 1 then 'ftin'
+        when 2 then 'ft'
+        when 3 then 'in'
+        else 'mm'
+        end
       end
 
       # ---- Formatting (stats display) ------------------------------------

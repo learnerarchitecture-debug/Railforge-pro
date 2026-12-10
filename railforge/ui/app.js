@@ -12,7 +12,7 @@ var el = {
 var STATE = {
   unit: 'auto', resolved: 'mm', compInfo: null, pathStats: null,
   last: null, presets: {}, recents: [], updater: { repo: '', auto: true }, ui: {},
-  busy: false
+  warehouse: false, busy: false
 };
 
 /* ------------------------------------------------------------------ boot */
@@ -69,6 +69,12 @@ function setVersion(payload) {
   if (payload.name) $('brand-name').textContent = payload.name;
 }
 
+function setEdition(payload) {
+  STATE.warehouse = !!(payload && payload.warehouse);
+  var card = $('card-updates');
+  if (card) card.style.display = STATE.warehouse ? 'none' : '';
+}
+
 function setHardwareId(val) { var d = $('machine-code-display'); if (d) d.value = val; }
 function setActivationUrl(url) { STATE.activationUrl = url; }
 
@@ -92,7 +98,7 @@ function setMemoryState(payload) {
   /* one silent background update check per dialog session (auto mode on) */
   if (!STATE._autoChecked) {
     STATE._autoChecked = true;
-    if (STATE.updater.auto !== false) setTimeout(function () { updaterStart(true); }, 900);
+    if (!STATE.warehouse && STATE.updater.auto !== false) setTimeout(function () { updaterStart(true); }, 900);
   }
 }
 
@@ -185,7 +191,7 @@ function $heightPlaceholder(u) {
 }
 
 function refreshUnitDependentLabels() {
-  $('rail-height').placeholder = $heightPlaceholder(currentUnit());
+  $('rail-height').placeholder = $heightPlaceholder(effUnit());
   renderPathStats(STATE.pathStats);
   renderCompInfo(STATE.compInfo);
 }
@@ -212,7 +218,7 @@ function parseInches(raw, unit) {
   if (n === null) return NaN;
   switch (unit) {
     case 'mm': return n / 25.4; case 'cm': return n / 2.54;
-    case 'm': return n / 0.0254; case 'ft': case 'ftin': return n * 12; default: return n;
+    case 'm': return n / 0.0254; case 'ft': return n * 12; default: return n;
   }
 }
 function dec(str) { str = str.trim().replace(/^(-?)\./, '$10.'); var c = str.match(/,/); if (c && !/\.\d/.test(str)) str = str.replace(/,/g, '.'); else str = str.replace(/,/g, ''); var v = parseFloat(str); return isNaN(v) ? NaN : v; }
@@ -251,10 +257,12 @@ function fmtFtIn(v) {
 
 /* ------------------------------------------------------------------ path detection */
 function refreshDetection() {
-  var res = call('detect_selection', []);
-  if (res && typeof res.then === 'function') { res.then(renderPathStats); return; }
-  renderPathStats(res || null);
+  $('path-hint').textContent = 'Tracing selection…';
+  call('detect_selection', []);
 }
+
+/* Ruby pushes the parsed path stats (HtmlDialog callbacks cannot return). */
+function setPathStats(s) { renderPathStats(s); }
 
 function renderPathStats(s) {
   var card = $('path-stats');
@@ -308,8 +316,7 @@ function bindActions() {
   $('btn-upd-check').addEventListener('click', function () { updaterStart(false); });
   $('btn-upd-download').addEventListener('click', function () { starterDownload(); });
   $('btn-upd-install').addEventListener('click', function () {
-    var r = call('updater_install', []);
-    if (r && r.then) r.then(function (x) { if (x && x.ok) toast('Installed — restart SketchUp if asked', 'ok'); });
+    call('updater_install', []);
   });
   $('btn-open-log').addEventListener('click', function () { call('open_log'); });
   $('btn-release-notes').addEventListener('click', function () {
@@ -340,7 +347,7 @@ function renderCompInfo(info) {
   var est = '—';
   if (STATE.pathStats && STATE.pathStats.ok && w > 0) {
     var total = STATE.pathStats.totalIn;
-    var hs = parseInches($('rail-height').value, currentUnit()) || 0;
+    var hs = parseInches($('rail-height').value, effUnit()) || 0;
     var scale = $('lock-aspect').checked && h > 0 ? Math.max(0.01, hs / h) : 1;
     var task = $('end-behavior').value === 'distribute' ? Math.round(total / (w * scale)) : Math.ceil(total / (w * scale));
     est = '≈ ' + Math.max(1, task) + ' modules';
@@ -383,10 +390,12 @@ function applyPreset(name) {
 function savePreset() {
   var name = $('preset-name').value.trim();
   if (!name) { toast('Enter a preset name first', 'err'); return; }
-  var res = call('save_preset', [name, collectSettings(false)]);
-  if (res && res.then) {
-    res.then(function (r) { toast(r && r.ok ? 'Preset "' + name + '" saved' : (r.message || 'Save failed'), r && r.ok ? 'ok' : 'err'); });
-  }
+  call('save_preset', [name, JSON.stringify(collectSettings(false))]);
+}
+function onPresetSaved(r) {
+  if (!r) return;
+  toast(r.message || (r.ok ? 'Preset saved' : 'Save failed'), r.ok ? 'ok' : 'err');
+  if (r.ok) $('preset-name').value = '';
 }
 
 function renderRecents() {
@@ -444,22 +453,22 @@ function collectSettings(withPaths) {
 function generateRailing() {
   var cp = $('comp-path').value.trim();
   if (!cp) { toast('Select a railing component (.skp) first', 'err'); return; }
-  var dims = parseInches($('rail-height').value, currentUnit());
+  var dims = parseInches($('rail-height').value, effUnit());
   if (isNaN(dims) || dims <= 0) { toast('Height is not a valid measurement', 'err'); return; }
 
   setBusy(true);
   markLog('Generating…');
   var data = collectSettings(true);
-  var res = call('generate_railing', [data]);
-  if (res && typeof res.then === 'function') {
-    res.then(function (r) { onGenerated(r); });
-  } else {
-    /* older flow: rely on ruby state pushes; re-enable after a while */
-    setTimeout(function () { setBusy(false); }, 2500);
-  }
+  call('generate_railing', [data]);
+  /* watchdog: Ruby always pushes onGenerated; this only guards a crashed engine */
+  clearTimeout(STATE._genTimer);
+  STATE._genTimer = setTimeout(function () {
+    if (STATE.busy) { setBusy(false); toast('Generation timed out — see debug log', 'err'); }
+  }, 300000);
 }
 
 function onGenerated(r) {
+  clearTimeout(STATE._genTimer);
   setBusy(false);
   if (r && r.ok) {
     markLog('✓ ' + r.message + ' — corners welded: ' + r.corners);
@@ -511,14 +520,14 @@ function restoreActBtn() { var b = $('btn-activate'); b.disabled = false; b.quer
 var UPD = { armed: false, timer: null };
 
 function updaterStart(autoDownload) {
-  var res = call('updater_start', ['', autoDownload === undefined ? $('upd-auto').checked : !!autoDownload]);
-  if (res && res.then) res.then(setUpdaterState);
+  if (STATE.warehouse) return;
+  call('updater_start', ['', autoDownload === undefined ? $('upd-auto').checked : !!autoDownload]);
   armUpdatePoller(true);
 }
 
 function starterDownload() {
-  var res = call('updater_start', ['', true]);
-  if (res && res.then) res.then(setUpdaterState);
+  if (STATE.warehouse) return;
+  call('updater_start', ['', true]);
   armUpdatePoller(true);
 }
 
@@ -530,13 +539,17 @@ function armUpdatePoller(on) {
 }
 
 function pollUpdater() {
-  var res = call('updater_poll', []);
-  if (res && res.then) { res.then(renderUpdaterState); return; }
-  if (res) renderUpdaterState(res);
+  if (STATE.warehouse) return;
+  call('updater_poll', []);
+}
+
+function onInstallResult(r) {
+  if (r && r.ok) toast('Installed — restart SketchUp if asked', 'ok');
+  else if (r && r.error) toast(r.error, 'err');
 }
 
 function renderUpdaterState(snap) {
-  if (!snap) return;
+  if (!snap || STATE.warehouse) return;
   var box = $('upd-state'), bar = $('upd-bar-fill'), dl = $('btn-upd-download'), ins = $('btn-upd-install'), chk = $('btn-upd-check'), notes = $('btn-release-notes');
   bar.style.width = (snap.pct || 0) + '%';
   var latest = snap.latest;
@@ -563,7 +576,7 @@ function renderUpdaterState(snap) {
 /* menu item "Check for Updates" opens the dialog straight at the updater */
 function openUpdates() {
   showTab('acc');
-  updaterStart(false);
+  if (!STATE.warehouse) updaterStart(false);
 }
 
 /* ------------------------------------------------------------------ modal + toast */

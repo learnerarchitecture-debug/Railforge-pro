@@ -3,8 +3,8 @@
  * Zero-dependency: draws the two toolbar glyphs programmatically,
  * anti-aliased by 8x supersampling, and writes PNGs via node:zlib.
  * Outputs (skipping anything already valid):
- *   assets/railforge_open_{16,24}.png
- *   assets/railforge_prepare_{16,24}.png
+ *   railforge/assets/railforge_open_{16,24}.png
+ *   railforge/assets/railforge_prepare_{16,24}.png
  */
 'use strict';
 
@@ -14,7 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const ASSETS = path.join(ROOT, 'assets');
+const ASSETS = path.join(ROOT, 'railforge', 'assets');
 fs.mkdirSync(ASSETS, { recursive: true });
 
 /* ---------------- PNG writer (RGBA 8-bit, filter 0 rows) ---------------- */

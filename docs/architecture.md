@@ -5,8 +5,8 @@
 **How RailForge Pro is put together** — two strict layers: a pure-Ruby engine and a thin
 SketchUp glue shell.
 
-<img src="docs/img/badge-version.svg" alt="v2.0.0" width="112">&nbsp;
-<img src="docs/img/badge-tests.svg" alt="72/72" width="106">
+<img src="docs/img/badge-version.svg" alt="v2.0.1" width="112">&nbsp;
+<img src="docs/img/badge-tests.svg" alt="80/80" width="106">
 
 </div>
 
@@ -19,7 +19,7 @@ SketchUp glue shell.
 │ SketchUp                                                           │
 │  ┌──────────────┐   JSON pushes     ┌───────────────────────────┐  │
 │  │ HtmlDialog   │ ◄──────────────►  │ RailForge::Plugin::App    │  │
-│  │ (ui/*)       │  action callbacks │  Controller + engine      │  │
+│  │ (railforge/ui/*) │  action callbacks │  Controller + engine      │  │
 │  └──────────────┘                   └───────────────────────────┘  │
 │                                            │   ▲                   │
 │  toolbar / menus ─┐                        ▼   │ state pushes      │
@@ -39,9 +39,9 @@ SketchUp glue shell.
 
 | Layer | Rule | Payoff |
 |:--|:--|:--|
-| 🧠 `railforge/core/*` | No `Sketchup` calls. Geometry is plain `[x,y,z]` arrays. | 72 offline tests, portable, reusable in a CLI later |
+| 🧠 `railforge/core/*` | No `Sketchup` calls. Geometry is plain `[x,y,z]` arrays. | 80 offline tests, portable, reusable in a CLI later |
 | 🔌 `railforge/plugin/*` | Owns API objects, dialogs, threads. | SketchUp-specific behavior lives in one place |
-| 🖥️ `ui/*` | Zero external requests (no web fonts, no CDNs). | The dialog opens in a blink |
+| 🖥️ `railforge/ui/*` | Zero external requests (no web fonts, no CDNs). | The dialog opens in a blink |
 
 ---
 
@@ -49,7 +49,8 @@ SketchUp glue shell.
 
 | 📄 File | Responsibility |
 |:--|:--|
-| `railforge.rb` | Entry point — version constants, ordered load, menu + toolbar registration |
+| `railforge.rb` | Registrar — identity, version, `SketchupExtension` registration |
+| 🚪 `main.rb` | Extension entry: ordered engine load, `WAREHOUSE` edition detection |
 | 🧮 `core/common.rb` | `V3` vector helpers: add/sub/scale/dot/cross/len/norm/dist/angle, tolerances |
 | 📏 `core/units.rb` | Unit modes `auto · mm · cm · m · in · ft · ft-in`: any input → **inches**; format back (ft-in ⇒ nearest 1/16″, reduced fractions) |
 | 🌊 `core/polyline.rb` | Perimeter math, arc-length sampling, **smoothed tangent frames**, clamping, duplicate collapse |
@@ -59,7 +60,7 @@ SketchUp glue shell.
 | 🔑 `core/license.rb` | `base64(json{user,email,type[,expires][,hwid]}) · HMAC_hex` validation, expiry check, HWID matching, **same secret as the legacy suite** |
 | 🎛️ `plugin/app.rb` | HtmlDialog controller, all action callbacks, selection detection, and the **generation engine** |
 | 🖥️ `plugin/hardware.rb` | Machine fingerprint (SHA-256 of Windows `MachineGuid` → 16 hex) + vault seed |
-| 🔄 `plugin/updater.rb` | Release feed check (semver), streaming download with progress, install hand-off |
+| 🔄 `plugin/updater.rb` | Release feed check (semver), streaming download with progress, install hand-off; omitted from the Warehouse edition |
 
 ---
 

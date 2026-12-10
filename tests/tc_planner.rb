@@ -118,6 +118,21 @@ TestKit.test('corners_between ignores disconnected runs') do
   TestKit.assert_equal(0, P.corners_between(runs).length)
 end
 
+TestKit.test('corners_between welds a closed loop back to the first run') do
+  runs = [
+    [pt(0, 0), pt(10, 0)],
+    [pt(10, 0), pt(10, 10)],
+    [pt(10, 10), pt(0, 10)],
+    [pt(0, 10), pt(0, 0)]
+  ]
+  corners = P.corners_between(runs)
+  TestKit.assert_equal(4, corners.length)
+  closure = corners.find { |c| c[:run_idx_a] == 3 && c[:run_idx_b] == 0 }
+  TestKit.assert(closure, 'loop closure corner expected')
+  TestKit.assert_in_delta(Math::PI / 2, closure[:angle], 1.0e-9)
+  TestKit.assert_in_delta(0.0, RailForge::Core::V3.dist(closure[:vertex], pt(0, 0)), 1.0e-9)
+end
+
 TestKit.test('estimate_modules') do
   TestKit.assert_equal(4, P.estimate_modules(100.0, 30.0, 'trim'))
   TestKit.assert_equal(3, P.estimate_modules(100.0, 30.0, 'distribute'))

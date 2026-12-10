@@ -72,9 +72,21 @@ module RailForge
       def memory
         doc = slot('mem')
         doc = {} unless doc.is_a?(Hash)
-        DEFAULT_MEM.merge(doc) do |_k, default, given|
-          (given.is_a?(Hash) || given.is_a?(Array)) ? given : default
+        merged = doc.dup
+        DEFAULT_MEM.each do |key, default|
+          given = merged[key]
+          merged[key] =
+            if given.nil?
+              default.dup
+            elsif default.is_a?(Hash) && given.is_a?(Hash)
+              default.merge(given)
+            elsif default.is_a?(Array) && given.is_a?(Array)
+              default + given
+            else
+              given
+            end
         end
+        merged
       end
 
       def save_memory!(doc)
