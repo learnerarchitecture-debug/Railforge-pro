@@ -234,7 +234,7 @@ node --check railforge\ui\app.js
 | Doc | Contents |
 |:---|:---|
 | 🏗️ [`docs/architecture.md`](docs/architecture.md) | two-layer design, engine pipeline, crypto, callback contract, updater FSM |
-| 🧪 [`docs/testing.md`](docs/testing.md) | how to run/extend the 72-test suite + manual QA protocol |
+| 🧪 [`docs/testing.md`](docs/testing.md) | how to run/extend the 80-test suite + manual QA protocol |
 | 📦 [`docs/publishing-and-updates.md`](docs/publishing-and-updates.md) | version bumps, tags, release asset contract for auto-update |
 | 🏪 [`docs/extension-warehouse.md`](docs/extension-warehouse.md) | Warehouse listing checklist + reviewer QC walkthrough |
 | 📜 [`CHANGELOG.md`](CHANGELOG.md) · [`LICENSE.md`](LICENSE.md) | history · legal EULA |
