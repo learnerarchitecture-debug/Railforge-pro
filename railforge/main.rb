@@ -11,7 +11,7 @@ module RailForge
   # package. It lives inside the archive, so installing one edition over the
   # other always updates the channel too (no stale marker files).
   # The Extension Warehouse forbids third-party self-updaters, so that
-  # package ships without updater.rb and with "warehouse" in this file.
+  # package ships without updater.rb and with "warehouse" in the manifest.
   EDITION =
     begin
       File.read(File.join(PLUGIN_ROOT, 'railforge', 'edition')).strip.downcase
