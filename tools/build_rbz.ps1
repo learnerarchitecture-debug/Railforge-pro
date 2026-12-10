@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Builds dist/railforge.rbz — the SketchUp Extension Warehouse installer.
+  Builds RailForge Pro .rbz installers (direct/auto-update or Warehouse).
 
 .DESCRIPTION
   Zips the plugin with FORWARD-SLASH zip entry names (required by SketchUp's
